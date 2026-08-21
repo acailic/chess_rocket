@@ -444,6 +444,9 @@ def new_game(
         "streak": 0,
         "lesson_name": "",
         "move_evals": [],
+        "thinking_mode": False,
+        "pending_thinking": None,
+        "thinking_log": [],
     }
     _games[game_id] = game
 
@@ -634,6 +637,132 @@ def evaluate_move(game_id: str, move: str) -> dict:
     _sync_games_json(game_id, state)
 
     return minify_move_evaluation(asdict(evaluation))
+
+
+# ---------------------------------------------------------------------------
+# Think-aloud training mode
+# ---------------------------------------------------------------------------
+
+_THINKING_GRADE_A_CP = 50
+_THINKING_GRADE_B_CP = 150
+
+
+def _thinking_grade(candidate_losses: list[int], single_no_threat: bool) -> str:
+    """Grade think-aloud quality: best candidate vs engine best.
+
+    A <= 50cp, B <= 150cp, C otherwise. A single candidate with no stated
+    threat forces C (no comparison happened in the student's head).
+    """
+    if single_no_threat or not candidate_losses:
+        return "C"
+    best = min(candidate_losses)
+    if best <= _THINKING_GRADE_A_CP:
+        return "A"
+    if best <= _THINKING_GRADE_B_CP:
+        return "B"
+    return "C"
+
+
+@mcp.tool()
+def set_thinking_mode(game_id: str, enabled: bool) -> dict:
+    """Enable/disable the think-aloud guard for a game.
+
+    When enabled, make_move refuses moves until the student submits
+    candidates + opponent threat + choice via submit_thinking. Per-game, so
+    simul boards can mix training and normal play.
+
+    Args:
+        game_id: UUID of the game.
+        enabled: True to require thinking before each move.
+
+    Returns:
+        {"game_id", "thinking_mode"} or {"error"}.
+    """
+    game = _get_game(game_id)
+    if game is None:
+        return {"error": f"Game not found: {game_id}"}
+    game["thinking_mode"] = enabled
+    if not enabled:
+        game["pending_thinking"] = None
+    return {"game_id": game_id, "thinking_mode": enabled}
+
+
+@mcp.tool()
+def submit_thinking(game_id: str, candidates: list[str], threat: str, chosen: str) -> dict:
+    """Submit the student's think-aloud for the current move and grade it.
+
+    Validates every candidate SAN, evaluates each with the game engine
+    (analysis path — independent of play difficulty), grades the reasoning
+    (A <= 50cp best candidate, B <= 150cp, C otherwise; single candidate
+    with empty threat forces C), and stores it as pending for make_move.
+
+    Args:
+        game_id: UUID of the game.
+        candidates: 1-3 candidate moves in SAN the student considered.
+        threat: The opponent threat the student noticed (free text).
+        chosen: The candidate the student intends to play (must be in list).
+
+    Returns:
+        {"grade", "candidates": [{"san", "cp_loss", "is_best"}],
+         "best_move_san", "chosen_is_best", "eval_available"} or {"error"}.
+    """
+    game = _get_game(game_id)
+    if game is None:
+        return {"error": f"Game not found: {game_id}"}
+
+    board: chess.Board = game["board"]
+    if board.is_game_over():
+        return {"error": f"Game is already over. Result: {board.result()}"}
+
+    if chosen not in candidates:
+        return {"error": "chosen_not_in_candidates"}
+
+    parsed = []
+    for san in candidates:
+        try:
+            parsed.append(board.parse_san(san))
+        except (chess.InvalidMoveError, chess.IllegalMoveError, chess.AmbiguousMoveError):
+            legal = [board.san(m) for m in board.legal_moves]
+            return {"error": f"Illegal move: {san}. Legal moves: {legal}"}
+
+    engine: ChessEngine = game["engine"]
+    evaluated: list[dict] = []
+    best_move_san = None
+    try:
+        for san, move in zip(candidates, parsed):
+            evaluation = engine.evaluate_move(board, move)
+            best_move_san = evaluation.best_move_san  # same position — any eval knows best
+            evaluated.append({
+                "san": san,
+                "cp_loss": evaluation.cp_loss,
+                "is_best": evaluation.is_best,
+            })
+        eval_available = True
+    except (RuntimeError, OSError):
+        evaluated = [{"san": san, "cp_loss": None, "is_best": False} for san in candidates]
+        eval_available = False
+
+    grade = _thinking_grade(
+        [e["cp_loss"] for e in evaluated if e["cp_loss"] is not None],
+        single_no_threat=(len(candidates) == 1 and not threat.strip()),
+    )
+
+    game["pending_thinking"] = {
+        "candidates": evaluated,
+        "threat": threat,
+        "chosen": chosen,
+        "grade": grade,
+        "eval_available": eval_available,
+    }
+
+    chosen_eval = next((e for e in evaluated if e["san"] == chosen), None)
+    return {
+        "grade": grade,
+        "candidates": evaluated,
+        "best_move_san": best_move_san,
+        "chosen_is_best": bool(chosen_eval and chosen_eval["is_best"]),
+        "eval_available": eval_available,
+    }
 
 
 @mcp.tool()
@@ -849,6 +978,9 @@ def set_position(fen: str) -> dict:
         "streak": 0,
         "lesson_name": "",
         "move_evals": [],
+        "thinking_mode": False,
+        "pending_thinking": None,
+        "thinking_log": [],
     }
     _games[game_id] = game
 
