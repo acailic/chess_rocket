@@ -170,6 +170,7 @@ def _build_game_state(game_id: str, game: dict) -> dict:
         eval_score=game.get("eval_score"),
         player_color=game["player_color"],
         target_elo=game["target_elo"],
+        label=game.get("label"),
         is_game_over=board.is_game_over(),
         result=result,
         legal_moves=legal_moves,
@@ -320,6 +321,7 @@ def new_game(
     target_elo: int = 800,
     player_color: str = "white",
     starting_fen: str | None = None,
+    label: str | None = None,
 ) -> dict:
     """Start a new chess game against Stockfish.
 
@@ -327,6 +329,8 @@ def new_game(
         target_elo: Engine strength (100-3500). Default 800.
         player_color: 'white' or 'black'. Default 'white'.
         starting_fen: Optional custom starting position FEN.
+        label: Optional display name for the game (e.g. "Board 1 - 600"),
+            shown in the dashboard tab bar during simultaneous exhibitions.
 
     Returns:
         GameState dict with initial board position.
@@ -349,6 +353,7 @@ def new_game(
         "board": board,
         "player_color": player_color,
         "target_elo": target_elo,
+        "label": label,
         "starting_fen": fen,
         "eval_score": None,
         "accuracy": {"white": 0.0, "black": 0.0},

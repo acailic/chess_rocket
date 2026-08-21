@@ -22,6 +22,7 @@ class GameState:
     eval_score: float | None = None
     player_color: str = "white"
     target_elo: int = 800
+    label: str | None = None
     is_game_over: bool = False
     result: str | None = None
     legal_moves: list[str] = field(default_factory=list)

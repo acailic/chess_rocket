@@ -597,3 +597,26 @@ class TestResponseSchemas:
         response = save_session("nonexistent")
         errors = validate_response(response, ERROR_SCHEMA)
         assert not errors
+
+
+# ---------------------------------------------------------------------------
+# TestGameLabel
+# ---------------------------------------------------------------------------
+
+
+class TestGameLabel:
+    """Verify label passthrough from new_game to state and TUI JSON."""
+
+    def test_label_in_response(self):
+        response = new_game(target_elo=800, label="Board 1 - 600")
+        assert response["label"] == "Board 1 - 600"
+
+    def test_label_defaults_to_none(self):
+        response = new_game(target_elo=800)
+        assert response["label"] is None
+
+    def test_label_in_full_state(self):
+        response = new_game(target_elo=800, label="Izazov")
+        tui = _read_current_game_json()
+        assert tui["label"] == "Izazov"
+        assert tui["game_id"] == response["game_id"]
