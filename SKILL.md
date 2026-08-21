@@ -67,9 +67,9 @@ ELSE:
 ## 3. Core Loop: Play → Analyze → Teach → Replay → Plan
 
 ### Play Phase
-- Start game via `new_game(target_elo, player_color)`
-- Display board via TUI (`data/current_game.json` auto-updates)
-- After each move, the current opening is automatically identified and shown in the TUI sidebar
+- Start game via `new_game(target_elo, player_color, label)` (label names the board in simul)
+- Display board via the web dashboard (`data/current_games.json` auto-updates)
+- After each move, the current opening is automatically identified and shown in the dashboard sidebar
 - Guide each move with appropriate commentary based on move quality
 - Use `evaluate_move()` to assess player moves before responding
 
@@ -112,6 +112,22 @@ Player makes move → make_move(game_id, "e4")
                    → Provide feedback based on thresholds
 Engine responds   → engine_move(game_id)
                    → Comment on engine's choice at appropriate level
+```
+
+### Simultaneous Exhibitions (Simul)
+```
+→ Propose 2-3 boards: comfort (−100 Elo), main, challenge (+150)
+→ new_game(target_elo=..., label="Board N - <elo>") per board
+→ Student plays any board by name/number; map to game_id via list_games()
+→ Terse feedback in simul; full teaching only ≥150 cp loss
+→ Per-board mini-summary at the end; full post-game flow when all finish
+```
+
+### Weakness Profile
+```
+→ get_weakness_profile() at session start — ranked mistake categories
+→ recommend_drills(n=3) — puzzle sets / SRS review / opening study per weakness
+→ Top weakness becomes the warm-up drill; profile auto-refreshes on save_session()
 ```
 
 ### Opening Study Mode
@@ -388,7 +404,8 @@ Recommended activities:
 |------|---------|
 | `data/progress.json` | Player progress, Elo estimate, session history |
 | `data/srs_cards.json` | Spaced repetition cards for mistake review |
-| `data/current_game.json` | Live game state (written by MCP, read by TUI) |
+| `data/current_games.json` | Live state of ALL games (written by MCP, read by dashboard) |
+| `data/weakness_profile.json` | Ranked weakness categories + drill recommendations |
 | `data/sessions/` | Session logs and summaries |
 | `data/games/` | Saved PGN files from completed games |
 | `data/lesson_plans/` | Generated lesson plans |
@@ -403,8 +420,9 @@ Recommended activities:
 | `scripts/tui.py` | Terminal board display (Rich) |
 | `scripts/export.py` | Progress and game export (markdown) |
 | `scripts/models.py` | Shared GameState and MoveEvaluation dataclasses |
+| `scripts/weakness_profile.py` | Weakness classification, scoring, drill mapping |
 | `scripts/openings.py` | Opening recognition library (trie + SQLite) |
 | `scripts/build_openings_db.py` | Build script for openings database |
 | `scripts/generate_opening_puzzles.py` | Opening puzzle generator |
-| `mcp-server/server.py` | MCP server with 20 chess tools |
+| `mcp-server/server.py` | MCP server with 23 chess tools (incl. list_games, weakness profile) |
 | `mcp-server/openings_tools.py` | Opening MCP tools (identify, search, details, suggest, quiz) |
