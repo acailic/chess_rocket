@@ -90,9 +90,9 @@ def _assert_minified_game_state(response: dict) -> None:
 
 
 def _read_current_game_json() -> dict:
-    """Read and return data/current_game.json."""
-    path = _DATA_DIR / "current_game.json"
-    return json.loads(path.read_text(encoding="utf-8"))
+    """Read the focused game from data/current_games.json."""
+    data = json.loads((_DATA_DIR / "current_games.json").read_text(encoding="utf-8"))
+    return data["games"][data["focused"]]
 
 
 @pytest.fixture(autouse=True)
@@ -214,7 +214,7 @@ class TestGetBoard:
 
     def test_does_not_write_tui_json(self):
         state = new_game()
-        tui_path = _DATA_DIR / "current_game.json"
+        tui_path = _DATA_DIR / "current_games.json"
         # Record mtime after new_game
         mtime_before = tui_path.stat().st_mtime_ns
         get_board(state["game_id"])

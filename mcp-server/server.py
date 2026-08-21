@@ -1,8 +1,8 @@
 """MCP server for Chess Speedrun Learning System.
 
 Exposes Stockfish chess tools to Claude Code via FastMCP.
-Games are stored in memory keyed by UUID. Board state is synced
-to data/current_game.json after every move for dashboard consumption.
+Games are stored in memory keyed by UUID. Board states for ALL games are synced
+to data/current_games.json after every move for dashboard consumption.
 """
 
 from __future__ import annotations
@@ -189,19 +189,80 @@ def _build_game_state(game_id: str, game: dict) -> dict:
     return asdict(state)
 
 
-def _sync_game_json(game_state: dict) -> None:
-    """Write game state to data/current_game.json atomically.
+_GAMES_STATE_FILE = "current_games.json"
+_LEGACY_STATE_FILE = "current_game.json"
+_FINISHED_KEEP = 3
 
-    Uses temp file + os.replace() for atomic write.
 
-    Args:
-        game_state: GameState dict to persist.
+def _load_games_state() -> dict:
+    """Load data/current_games.json, migrating from legacy current_game.json.
+
+    Missing or corrupt file yields an empty store. One-time migration: when
+    only the legacy single-game file exists, its game is imported as the sole
+    entry so an upgrade mid-session keeps the dashboard populated.
+
+    Returns:
+        {"games": {game_id: GameState dict}, "focused": game_id | None,
+         "updated_at": ISO timestamp | None}
+    """
+    target = _DATA_DIR / _GAMES_STATE_FILE
+    if target.exists():
+        try:
+            data = json.loads(target.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("games"), dict):
+                data.setdefault("focused", None)
+                data.setdefault("updated_at", None)
+                return data
+        except (json.JSONDecodeError, OSError):
+            pass
+        return {"games": {}, "focused": None, "updated_at": None}
+
+    legacy = _DATA_DIR / _LEGACY_STATE_FILE
+    if legacy.exists():
+        try:
+            old = json.loads(legacy.read_text(encoding="utf-8"))
+            gid = old.get("game_id")
+            if gid:
+                return {"games": {gid: old}, "focused": gid, "updated_at": None}
+        except (json.JSONDecodeError, OSError):
+            pass
+    return {"games": {}, "focused": None, "updated_at": None}
+
+
+def _prune_finished_games(state: dict, keep: int = _FINISHED_KEEP) -> dict:
+    """Keep at most `keep` finished games, dropping oldest-created first.
+
+    The games dict preserves insertion (creation) order, so finished games are
+    dropped from the front. Active games are never pruned. If the focused game
+    is pruned, focus falls back to the most recently created remaining game.
+    """
+    finished_ids = [gid for gid, g in state["games"].items() if g.get("is_game_over")]
+    excess = len(finished_ids) - keep
+    if excess > 0:
+        for gid in finished_ids[:excess]:
+            del state["games"][gid]
+    if state["focused"] not in state["games"]:
+        remaining = list(state["games"])
+        state["focused"] = remaining[-1] if remaining else None
+    return state
+
+
+def _sync_games_json(game_id: str, game_state: dict) -> None:
+    """Upsert one game into data/current_games.json atomically.
+
+    Sets focused to the game that just moved, prunes finished games beyond
+    _FINISHED_KEEP, and writes via temp file + os.replace().
     """
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    target = _DATA_DIR / "current_game.json"
-    tmp = _DATA_DIR / "current_game.tmp"
+    state = _load_games_state()
+    state["games"][game_id] = game_state
+    state["focused"] = game_id
+    state["updated_at"] = datetime.now(timezone.utc).isoformat()
+    _prune_finished_games(state)
+    target = _DATA_DIR / _GAMES_STATE_FILE
+    tmp = _DATA_DIR / "current_games.tmp"
     tmp.write_text(
-        json.dumps(game_state, indent=2, default=str, ensure_ascii=False),
+        json.dumps(state, indent=2, default=str, ensure_ascii=False),
         encoding="utf-8",
     )
     os.replace(tmp, target)
@@ -365,7 +426,7 @@ def new_game(
     _games[game_id] = game
 
     state = _build_game_state(game_id, game)
-    _sync_game_json(state)
+    _sync_games_json(game_id, state)
     return minify_game_state(state)
 
 
@@ -422,7 +483,7 @@ def make_move(game_id: str, move: str) -> dict:
         _auto_save_pgn(game_id, game)
 
     state = _build_game_state(game_id, game)
-    _sync_game_json(state)
+    _sync_games_json(game_id, state)
     return minify_game_state(state)
 
 
@@ -453,7 +514,7 @@ def engine_move(game_id: str) -> dict:
         _auto_save_pgn(game_id, game)
 
     state = _build_game_state(game_id, game)
-    _sync_game_json(state)
+    _sync_games_json(game_id, state)
     return minify_game_state(state)
 
 
@@ -548,7 +609,7 @@ def evaluate_move(game_id: str, move: str) -> dict:
     # Recompute accuracy and sync to TUI
     _recompute_accuracy(game)
     state = _build_game_state(game_id, game)
-    _sync_game_json(state)
+    _sync_games_json(game_id, state)
 
     return minify_move_evaluation(asdict(evaluation))
 
@@ -693,7 +754,7 @@ def undo_move(game_id: str) -> dict:
     _recompute_accuracy(game)
 
     state = _build_game_state(game_id, game)
-    _sync_game_json(state)
+    _sync_games_json(game_id, state)
     return minify_game_state(state)
 
 
@@ -739,7 +800,7 @@ def set_position(fen: str) -> dict:
     _games[game_id] = game
 
     state = _build_game_state(game_id, game)
-    _sync_game_json(state)
+    _sync_games_json(game_id, state)
     return minify_game_state(state)
 
 

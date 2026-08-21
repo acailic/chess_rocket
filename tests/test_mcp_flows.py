@@ -75,8 +75,9 @@ def _assert_minified(response: dict) -> None:
 
 
 def _read_tui_json() -> dict:
-    """Read data/current_game.json."""
-    return json.loads((_DATA_DIR / "current_game.json").read_text(encoding="utf-8"))
+    """Read the focused game from data/current_games.json."""
+    data = json.loads((_DATA_DIR / "current_games.json").read_text(encoding="utf-8"))
+    return data["games"][data["focused"]]
 
 
 @pytest.fixture(autouse=True)
