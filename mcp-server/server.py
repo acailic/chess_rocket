@@ -29,6 +29,11 @@ from scripts.engine import ChessEngine
 from scripts.models import GameState, MoveEvaluation
 from scripts.openings import OpeningsDB
 from scripts.srs import SRSManager
+from scripts.weakness_profile import (
+    accuracy_trend,
+    build_profile as _build_weakness_profile,
+    recommend_drills as _recommend_drills_for,
+)
 
 from openings_tools import register_openings_tools  # noqa: E402
 from response_schemas import (  # noqa: E402
@@ -1009,12 +1014,150 @@ def save_session(
     )
     os.replace(tmp_session, sessions_dir / session_file)
 
+    # Refresh the weakness profile so it reflects this session's mistakes
+    try:
+        _refresh_weakness_profile()
+    except OSError:
+        pass  # profile refresh must never fail the session save
+
     return minify_save_session({
         "message": f"Session {session_id} saved successfully",
         "session_id": session_id,
         "session_file": f"data/sessions/{session_file}",
         "progress": progress,
     })
+
+
+# ---------------------------------------------------------------------------
+# Weakness profile tools
+# ---------------------------------------------------------------------------
+
+_DEFAULT_DRILLS = [
+    {
+        "category": "default:tactics",
+        "reason": "No mistake history yet — start with the fundamentals",
+        "action": "Solve 5 puzzles from puzzles/forks.json (forks are the most common beginner tactic).",
+        "puzzle_file": "puzzles/forks.json",
+    },
+    {
+        "category": "default:openings",
+        "reason": "Build a book baseline",
+        "action": "Drill 5 next-book-move puzzles, then call suggest_opening for a repertoire.",
+        "puzzle_file": "puzzles/opening-moves.json",
+    },
+    {
+        "category": "default:safety",
+        "reason": "Beginner games are decided by hanging pieces",
+        "action": "In your next game, check every move: 'what does this piece no longer defend?'",
+        "srs_review": True,
+    },
+]
+
+
+def _read_weakness_inputs() -> tuple[list[dict], list[dict], list[dict]]:
+    """Read SRS cards, mined game mistakes, and session logs from disk.
+
+    Tolerates missing/corrupt files (empty lists) per project convention.
+    """
+    srs_cards: list[dict] = []
+    srs_path = _DATA_DIR / "srs_cards.json"
+    try:
+        if srs_path.exists():
+            loaded = json.loads(srs_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                srs_cards = loaded
+    except (json.JSONDecodeError, OSError):
+        pass
+
+    game_mistakes: list[dict] = []
+    from_games = _PROJECT_ROOT / "puzzles" / "from-games.json"
+    try:
+        if from_games.exists():
+            loaded = json.loads(from_games.read_text(encoding="utf-8"))
+            if isinstance(loaded, list):
+                game_mistakes = loaded
+    except (json.JSONDecodeError, OSError):
+        pass
+
+    session_logs: list[dict] = []
+    sessions_dir = _DATA_DIR / "sessions"
+    try:
+        for log_path in sorted(sessions_dir.glob("*.json")):
+            loaded = json.loads(log_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                session_logs.append(loaded)
+    except (json.JSONDecodeError, OSError):
+        pass
+
+    return srs_cards, game_mistakes, session_logs
+
+
+def _refresh_weakness_profile() -> dict:
+    """Recompute the weakness profile from disk inputs and persist it."""
+    srs_cards, game_mistakes, session_logs = _read_weakness_inputs()
+    profile = _build_weakness_profile(
+        srs_cards,
+        game_mistakes,
+        generated_at=datetime.now(timezone.utc).isoformat(),
+    )
+    profile["trend"] = accuracy_trend(session_logs)
+    _DATA_DIR.mkdir(parents=True, exist_ok=True)
+    target = _DATA_DIR / "weakness_profile.json"
+    tmp = _DATA_DIR / "weakness_profile.tmp"
+    tmp.write_text(
+        json.dumps(profile, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    os.replace(tmp, target)
+    return profile
+
+
+@mcp.tool()
+def get_weakness_profile(refresh: bool = False) -> dict:
+    """Get the player's weakness profile (ranked mistake categories).
+
+    Reads the cached data/weakness_profile.json; recomputes when refresh=True
+    or when no cache exists.
+
+    Args:
+        refresh: Force recomputation from SRS cards + mined game mistakes.
+
+    Returns:
+        Profile dict: generated_at, stats, weaknesses (ranked), trend
+        (recent accuracy percentages).
+    """
+    path = _DATA_DIR / "weakness_profile.json"
+    if refresh or not path.exists():
+        return _refresh_weakness_profile()
+    try:
+        cached = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(cached, dict):
+            return cached
+    except (json.JSONDecodeError, OSError):
+        pass
+    return _refresh_weakness_profile()
+
+
+@mcp.tool()
+def recommend_drills(n: int = 3) -> dict:
+    """Get a concrete drill plan for the player's top weaknesses.
+
+    Maps each top weakness to puzzle files / SRS review / opening study.
+    With no mistake history, returns a default beginner plan.
+
+    Args:
+        n: How many weaknesses to address (default 3).
+
+    Returns:
+        Dict with top_weaknesses (category strings) and drills
+        ({category, reason, action, puzzle_file? | srs_review}).
+    """
+    profile = get_weakness_profile()
+    drills = _recommend_drills_for(profile, n=n)
+    if not drills:
+        drills = list(_DEFAULT_DRILLS)
+    top = [w["category"] for w in profile.get("weaknesses", [])[:n]]
+    return {"top_weaknesses": top, "drills": drills}
 
 
 # ---------------------------------------------------------------------------
