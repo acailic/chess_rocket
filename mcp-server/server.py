@@ -502,7 +502,25 @@ def make_move(game_id: str, move: str) -> dict:
         legal = [board.san(m) for m in board.legal_moves]
         return {"error": f"Illegal move: {move}. Legal moves: {legal}"}
 
+    # Think-aloud guard: training mode requires reasoning before the move
+    if game.get("thinking_mode") and game.get("pending_thinking") is None:
+        return {
+            "error": "thinking_required",
+            "message": "Submit candidates via submit_thinking before making "
+                       "a move in training mode.",
+        }
+
     board.push(chess_move)
+
+    # Consume pending think-aloud into the per-move log
+    pending = game.get("pending_thinking")
+    if pending is not None:
+        game["pending_thinking"] = None
+        game.setdefault("thinking_log", []).append({
+            "ply": len(board.move_stack) - 1,
+            "thinking": pending,
+            "played_differs_from_chosen": pending.get("chosen") != move,
+        })
 
     if board.is_game_over():
         _auto_save_pgn(game_id, game)
@@ -902,6 +920,11 @@ def undo_move(game_id: str) -> dict:
     current_ply = len(board.move_stack)
     move_evals = game.get("move_evals", [])
     game["move_evals"] = [ev for ev in move_evals if ev.get("ply", 0) < current_ply]
+    game["thinking_log"] = [
+        entry for entry in game.get("thinking_log", [])
+        if entry["ply"] < current_ply
+    ]
+    game["pending_thinking"] = None
     _recompute_accuracy(game)
 
     state = _build_game_state(game_id, game)
