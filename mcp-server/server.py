@@ -250,11 +250,17 @@ def _prune_finished_games(state: dict, keep: int = _FINISHED_KEEP) -> dict:
 def _sync_games_json(game_id: str, game_state: dict) -> None:
     """Upsert one game into data/current_games.json atomically.
 
-    Sets focused to the game that just moved, prunes finished games beyond
-    _FINISHED_KEEP, and writes via temp file + os.replace().
+    Sets focused to the game that just moved, drops stale games from previous
+    server sessions (not in this process's in-memory store, not finished),
+    prunes finished games beyond _FINISHED_KEEP, and writes via temp file +
+    os.replace().
     """
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
     state = _load_games_state()
+    state["games"] = {
+        gid: g for gid, g in state["games"].items()
+        if gid in _games or g.get("is_game_over")
+    }
     state["games"][game_id] = game_state
     state["focused"] = game_id
     state["updated_at"] = datetime.now(timezone.utc).isoformat()

@@ -175,3 +175,29 @@ class TestListGames:
     def test_empty_store(self, isolated_data_dir):
         result = list_games()
         assert result == {"focused": None, "games": []}
+
+
+class TestStaleSessionPruning:
+    def test_write_drops_games_not_in_memory_nor_finished(self, isolated_data_dir):
+        # Simulate a dead previous session: file has stale active + finished games.
+        stale = {
+            "games": {
+                "stale-active": {"is_game_over": False},
+                "stale-finished": {"is_game_over": True, "result": "1-0"},
+            },
+            "focused": "stale-active",
+            "updated_at": None,
+        }
+        (isolated_data_dir / "current_games.json").write_text(
+            json.dumps(stale), encoding="utf-8"
+        )
+        g1 = new_game(target_elo=600, label="Fresh")
+        store = _read_store(isolated_data_dir)
+        assert set(store["games"]) == {g1["game_id"], "stale-finished"}
+
+    def test_live_in_memory_games_survive(self, isolated_data_dir):
+        g1 = new_game(target_elo=600, label="Board 1")
+        g2 = new_game(target_elo=1000, label="Board 2")
+        make_move(g1["game_id"], "e4")
+        store = _read_store(isolated_data_dir)
+        assert set(store["games"]) == {g1["game_id"], g2["game_id"]}
