@@ -130,6 +130,14 @@ Engine responds   → engine_move(game_id)
 → Top weakness becomes the warm-up drill; profile auto-refreshes on save_session()
 ```
 
+### Think-Aloud Training
+```
+→ set_thinking_mode(game_id, True) per board when asked
+→ Before each move: ask candidates + opponent threat
+→ submit_thinking(...) → feedback by grade (A/B/C rubric)
+→ make_move blocked until thinking submitted; relax after A-streaks
+```
+
 ### Opening Study Mode
 
 Use the opening tools to teach openings interactively:
@@ -386,6 +394,7 @@ Recommended activities:
 | `references/tactical-patterns.md` | Forks, pins, skewers, discovered attacks, back-rank |
 | `references/common-mistakes.md` | Hanging pieces, premature queen, not castling, etc. |
 | `references/opening-guide.md` | Italian Game, London System, Sicilian, Scandinavian |
+| `references/think-aloud-protocol.md` | Think-aloud dialogue template + rubric |
 
 ### Puzzle Sets
 | File | Motif | Count |

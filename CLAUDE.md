@@ -102,6 +102,25 @@ When the student wants multiple boards at once:
 - Run the full post-game flow (teaching positions, `create_srs_cards_from_game`)
   when ALL boards are done or when the student asks.
 
+## Think-Aloud Training Mode
+
+When the student wants thinking training ("train my thinking", "teach me to
+think"):
+
+1. Enable per-board: `set_thinking_mode(game_id, True)`
+2. Before each move, ask: "Candidates (1-2)? What does the opponent threaten?"
+3. Relay the answer via `submit_thinking(game_id, candidates, threat, chosen)`
+4. Give feedback per the grade rubric in `references/think-aloud-protocol.md`
+   (A: one sentence; B: name the missed candidate; C: Socratic question first)
+5. Only then invite the move — the server blocks `make_move` until thinking
+   is submitted (thinking_required error)
+
+Relax to retro-questions after 3+ consecutive A grades. Disable via
+`set_thinking_mode(game_id, False)` when the student says "just play".
+Post-game: review `thinking_log` moments where the grade was C or the
+student played a different move than chosen — those are the teaching
+positions.
+
 ## Move Evaluation Thresholds
 
 | CP Loss | Classification | Response |
@@ -305,6 +324,8 @@ Available puzzle sets:
 | `srs_add_card(game_id, move, explanation)` | Save mistake for SRS review |
 | `get_weakness_profile(refresh)` | Ranked mistake categories + accuracy trend |
 | `recommend_drills(n)` | Drill plan targeting top weaknesses |
+| `set_thinking_mode(game_id, enabled)` | Require think-aloud before moves (per board) |
+| `submit_thinking(game_id, candidates, threat, chosen)` | Submit + engine-grade the student's reasoning |
 | `save_session(game_id, ...)` | Persist progress + session log in one call |
 | `create_srs_cards_from_game(game_id)` | Batch-create SRS cards for all mistakes in a completed game |
 | `generate_puzzles_from_game(game_id, cp_threshold)` | Generate puzzles from completed game and append to puzzles/from-games.json |
@@ -320,6 +341,7 @@ Available puzzle sets:
 | `references/tactical-patterns.md` | Forks, pins, skewers, discovered attacks |
 | `references/common-mistakes.md` | Hanging pieces, premature queen, etc. |
 | `references/opening-guide.md` | Beginner-friendly opening repertoire |
+| `references/think-aloud-protocol.md` | Think-aloud dialogue template + grading rubric |
 
 ## Data Files
 
