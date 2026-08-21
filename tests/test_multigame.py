@@ -145,3 +145,33 @@ class TestPruning:
         state = {"games": {"a": {"is_game_over": True}}, "focused": "a"}
         result = _prune_finished_games(state)
         assert set(result["games"]) == {"a"}
+
+
+list_games = _server.list_games
+
+
+class TestListGames:
+    def test_lists_all_games_with_labels(self, isolated_data_dir):
+        g1 = new_game(target_elo=600, label="Board 1")
+        g2 = new_game(target_elo=1000, label="Board 2")
+        result = list_games()
+        assert result["focused"] == g2["game_id"]
+        by_id = {g["game_id"]: g for g in result["games"]}
+        assert by_id[g1["game_id"]]["label"] == "Board 1"
+        assert by_id[g1["game_id"]]["target_elo"] == 600
+        assert by_id[g2["game_id"]]["target_elo"] == 1000
+        assert by_id[g1["game_id"]]["turn"] == "white"
+        assert by_id[g1["game_id"]]["is_game_over"] is False
+        assert by_id[g1["game_id"]]["moves_played"] == 0
+
+    def test_moves_played_counts_after_move(self, isolated_data_dir):
+        g1 = new_game(target_elo=600)
+        make_move(g1["game_id"], "e4")
+        result = list_games()
+        entry = next(g for g in result["games"] if g["game_id"] == g1["game_id"])
+        assert entry["moves_played"] == 1
+        assert entry["turn"] == "black"
+
+    def test_empty_store(self, isolated_data_dir):
+        result = list_games()
+        assert result == {"focused": None, "games": []}

@@ -759,6 +759,37 @@ def undo_move(game_id: str) -> dict:
 
 
 @mcp.tool()
+def list_games() -> dict:
+    """List every game in the dashboard store (active and recently finished).
+
+    Use this to recover the board-to-game_id mapping in simultaneous
+    exhibitions, e.g. after context compaction.
+
+    Returns:
+        Dict with focused game_id and a games list: game_id, label,
+        target_elo, player_color, moves_played, turn, is_game_over, result.
+    """
+    state = _load_games_state()
+    games = []
+    for gid, g in state["games"].items():
+        turn = "white"
+        fen_parts = g.get("fen", "").split()
+        if len(fen_parts) > 1 and fen_parts[1] == "b":
+            turn = "black"
+        games.append({
+            "game_id": gid,
+            "label": g.get("label"),
+            "target_elo": g.get("target_elo"),
+            "player_color": g.get("player_color"),
+            "moves_played": len(g.get("move_list", [])),
+            "turn": turn,
+            "is_game_over": g.get("is_game_over", False),
+            "result": g.get("result"),
+        })
+    return {"focused": state["focused"], "games": games}
+
+
+@mcp.tool()
 def set_position(fen: str) -> dict:
     """Create a new game from a custom FEN position.
 
