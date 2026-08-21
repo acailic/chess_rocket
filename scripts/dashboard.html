@@ -136,6 +136,26 @@
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-track { background: var(--bg); }
   ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+  /* Game tabs (simul) */
+  .tabs {
+    display: flex; gap: 8px; padding: 10px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--surface2);
+    flex-wrap: wrap;
+  }
+  .tabs:empty { display: none; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 6px;
+    background: transparent; color: var(--text-dim);
+    border: 1px solid transparent; cursor: pointer;
+    font-size: 0.9rem; font-family: inherit;
+  }
+  .tab.active { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.your-move { background: var(--green); }
+  .dot.engine { background: var(--text-dim); }
+  .dot.over { background: var(--red); }
 </style>
 </head>
 <body>
@@ -147,6 +167,8 @@
     <span id="streak-info">Streak: --</span>
   </div>
 </header>
+
+<div class="tabs" id="game-tabs"></div>
 
 <div class="main" id="main-content">
   <div class="waiting" id="waiting">
@@ -418,16 +440,70 @@
     return d.innerHTML;
   }
 
-  // Polling loop
+  // Polling loop + simul tabs
+  let selectedGameId = null;
+  let renderedGameId = null;
+
+  function tabStatus(g) {
+    if (g.is_game_over) return { cls: 'over', title: 'finished' };
+    const turn = (g.fen || '').split(' ')[1] === 'b' ? 'black' : 'white';
+    return turn === (g.player_color || 'white')
+      ? { cls: 'your-move', title: 'your move' }
+      : { cls: 'engine', title: 'engine to move' };
+  }
+
+  function renderTabs(payload, activeId) {
+    const bar = document.getElementById('game-tabs');
+    const seen = new Set();
+    Object.values(payload.games || {}).forEach(g => {
+      seen.add(g.game_id);
+      let btn = bar.querySelector('button[data-game-id="' + g.game_id + '"]');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.dataset.gameId = g.game_id;
+        btn.onclick = () => { selectedGameId = g.game_id; poll(); };
+        bar.appendChild(btn);
+      }
+      const st = tabStatus(g);
+      btn.className = 'tab' + (g.game_id === activeId ? ' active' : '');
+      const name = g.label
+        ? g.label
+        : ('Game ' + String(g.game_id).slice(0, 8) + ' \u00b7 ' + (g.target_elo || 800));
+      btn.innerHTML = '<span class="dot ' + st.cls + '" title="' + st.title + '"></span>' +
+        esc(name);
+    });
+    // Drop tabs for games no longer in the store (pruned / stale-cleared)
+    bar.querySelectorAll('button[data-game-id]').forEach(btn => {
+      if (!seen.has(btn.dataset.gameId)) btn.remove();
+    });
+  }
+
   async function poll() {
     try {
-      const resp = await fetch('/api/game');
+      const resp = await fetch('/api/games');
       if (!resp.ok) return;
-      const state = await resp.json();
+      const payload = await resp.json();
+      const games = (payload && payload.games) || {};
+      const ids = Object.keys(games);
+      if (!ids.length) return; // no game yet — keep waiting screen
+
+      if (!selectedGameId || !games[selectedGameId]) {
+        selectedGameId = (payload.focused && games[payload.focused])
+          ? payload.focused
+          : ids[ids.length - 1];
+      }
+      const state = games[selectedGameId];
+      renderTabs(payload, selectedGameId);
       if (!state || !state.fen) return;
 
-      if (!gameActive) {
+      if (renderedGameId !== selectedGameId) {
+        // Switching boards (or first render): rebuild panels cleanly.
         initBoard(state.player_color || 'white');
+        renderedGameId = selectedGameId;
+        lastFen = null;
+      } else if (!gameActive) {
+        initBoard(state.player_color || 'white');
+        renderedGameId = selectedGameId;
       }
 
       if (state.fen !== lastFen) {
@@ -435,7 +511,6 @@
         lastFen = state.fen;
       }
 
-      // Check orientation
       const expectedOrientation = state.player_color === 'black' ? 'black' : 'white';
       if (board.orientation() !== expectedOrientation) {
         board.orientation(expectedOrientation);
