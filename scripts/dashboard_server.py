@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import http.server
 import json
-import sys
 from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -23,8 +22,10 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/" or self.path == "/index.html":
             self._serve_file(_DASHBOARD_HTML, "text/html; charset=utf-8")
+        elif self.path == "/api/games":
+            self._serve_json(_DATA_DIR / "current_games.json")
         elif self.path == "/api/game":
-            self._serve_json(_DATA_DIR / "current_game.json")
+            self._serve_focused_game()
         elif self.path == "/api/progress":
             self._serve_json(_DATA_DIR / "progress.json")
         else:
@@ -44,11 +45,34 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
 
     def _serve_json(self, path: Path) -> None:
         if not path.exists():
-            payload = json.dumps(None).encode("utf-8")
+            payload = b"null"
         else:
             payload = path.read_bytes()
+        self._serve_payload(payload, "application/json; charset=utf-8")
+
+    def _serve_focused_game(self) -> None:
+        """Serve the focused game from current_games.json (single-game compat)."""
+        payload = b"null"
+        path = _DATA_DIR / "current_games.json"
+        try:
+            if path.exists():
+                data = json.loads(path.read_text(encoding="utf-8"))
+                games = data.get("games") or {}
+                focused = data.get("focused")
+                state = games.get(focused)
+                if state is None and games:
+                    state = list(games.values())[-1]
+                if state is not None:
+                    payload = json.dumps(
+                        state, ensure_ascii=False, default=str
+                    ).encode("utf-8")
+        except (json.JSONDecodeError, OSError):
+            payload = b"null"
+        self._serve_payload(payload, "application/json; charset=utf-8")
+
+    def _serve_payload(self, payload: bytes, content_type: str) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-cache")
         self._cors_headers()
