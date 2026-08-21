@@ -29,8 +29,13 @@ FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 @pytest.fixture()
 def profile_data(tmp_path, monkeypatch):
-    """Isolated data dir pre-seeded with SRS cards and a session log."""
+    """Isolated data dir pre-seeded with SRS cards and a session log.
+
+    _PROJECT_ROOT is also redirected so the real puzzles/from-games.json
+    (46 backfilled rows on a dev machine) does not leak into the profile.
+    """
     monkeypatch.setattr(_server, "_DATA_DIR", tmp_path)
+    monkeypatch.setattr(_server, "_PROJECT_ROOT", tmp_path)
     (tmp_path / "srs_cards.json").write_text(json.dumps([
         {"fen": FEN, "cp_loss": 400, "motif": "fork", "classification": "blunder"},
         {"fen": FEN, "cp_loss": 200, "motif": None, "classification": "mistake"},
@@ -77,7 +82,34 @@ class TestRecommendDrillsTool:
 
     def test_empty_profile_yields_default_plan(self, tmp_path, monkeypatch):
         monkeypatch.setattr(_server, "_DATA_DIR", tmp_path)
+        monkeypatch.setattr(_server, "_PROJECT_ROOT", tmp_path)
         result = recommend_drills(n=3)
         assert result["top_weaknesses"] == []
         assert result["drills"], "default beginner plan must be non-empty"
         assert all(d.get("action") for d in result["drills"])
+
+
+class TestFromGamesShape:
+    """The real from-games.json shape (regression: cp_loss was missing)."""
+
+    def test_real_shape_row_counts_as_game_mistake(self, profile_data):
+        # Exactly the fields generate_puzzles_from_game writes (post-fix)
+        row = {
+            "fen": FEN,
+            "solution_moves": ["f5d6"],
+            "solution_san": ["Nd6"],
+            "motif": "fork",
+            "difficulty": "advanced",
+            "cp_loss": 428,
+            "explanation": "In your game, you played Nxg3+ (cp_loss: 428).",
+            "source": "game",
+            "source_file": "game_x.pgn",
+            "move_number": 12,
+        }
+        (profile_data / "from_games_input.json").write_text(json.dumps([row]), encoding="utf-8")
+        from scripts.weakness_profile import build_profile
+        profile = build_profile([], [row])
+        assert profile["stats"]["game_mistakes_used"] == 1
+        assert profile["stats"]["skipped_entries"] == 0
+        cats = [w["category"] for w in profile["weaknesses"]]
+        assert "phase:opening" in cats  # move_number present and used

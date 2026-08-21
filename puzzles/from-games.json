@@ -13,7 +13,8 @@
     "explanation": "In your game, you played Nxg3+ (cp_loss: 428). The best move was Nd6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 12
+    "move_number": 12,
+    "cp_loss": 428
   },
   {
     "fen": "rnbqkb1r/pp3ppp/2p1p3/3p4/3P4/3Q1PnB/PPP1P1KP/RNB3NR b kq - 1 7",
@@ -29,7 +30,8 @@
     "explanation": "In your game, you played Bd6 (cp_loss: 695). The best move was Nxh1.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 14
+    "move_number": 14,
+    "cp_loss": 695
   },
   {
     "fen": "rnbqk2r/pp3ppp/2pbp1Q1/3p4/3P4/5PnB/PPP1P1KP/RNB3NR b kq - 3 8",
@@ -49,7 +51,8 @@
     "explanation": "In your game, you played Ke7 (cp_loss: 950). The best move was fxg6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 16
+    "move_number": 16,
+    "cp_loss": 950
   },
   {
     "fen": "rnbq3r/pp2kppp/2pbp1Q1/3p4/3P4/P4PnB/1PP1P1KP/RNB3NR b - - 0 9",
@@ -69,7 +72,8 @@
     "explanation": "In your game, you played Nf1 (cp_loss: 893). The best move was hxg6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 18
+    "move_number": 18,
+    "cp_loss": 893
   },
   {
     "fen": "rnbq3r/pp2kppp/2pbp1Q1/3p4/P2P4/5P1B/1PP1P1KP/RNB2nNR b - - 0 10",
@@ -85,7 +89,8 @@
     "explanation": "In your game, you played Bg3 (cp_loss: 1277). The best move was hxg6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 20
+    "move_number": 20,
+    "cp_loss": 1277
   },
   {
     "fen": "rnbq3r/pp2kppp/2p1p1Q1/3p4/P1PP4/5PbB/1P2P1KP/RNB2nNR b - - 0 11",
@@ -109,7 +114,8 @@
     "explanation": "In your game, you played Qd6 (cp_loss: 995). The best move was hxg6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 22
+    "move_number": 22,
+    "cp_loss": 995
   },
   {
     "fen": "rnb2k1r/pp3ppp/2pqpBQ1/3p4/P1PP4/5PbB/1P2P1KP/RN3nNR b - - 4 13",
@@ -125,7 +131,8 @@
     "explanation": "In your game, you played h6 (cp_loss: 10658). The best move was Ne3#.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 26
+    "move_number": 26,
+    "cp_loss": 10658
   },
   {
     "fen": "rnb2k1r/pp3pp1/2pqpBQp/3p1B2/P1PP4/5Pb1/1P2P1KP/RN3nNR b - - 1 14",
@@ -145,7 +152,8 @@
     "explanation": "In your game, you played fxg6 (cp_loss: 175). The best move was Ne3+.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 28
+    "move_number": 28,
+    "cp_loss": 175
   },
   {
     "fen": "rnb2k1r/pp4p1/2pqpBpp/3p1B2/P1PPP3/5Pb1/1P4KP/RN3nNR b - - 0 15",
@@ -169,7 +177,8 @@
     "explanation": "In your game, you played Qf4 (cp_loss: 9347). The best move was Ne3+.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 30
+    "move_number": 30,
+    "cp_loss": 9347
   },
   {
     "fen": "rnb2k1r/pp4p1/2p1pBpp/3p1B2/P1PPP3/5Pq1/1P6/RN3KNR b - - 0 17",
@@ -185,7 +194,8 @@
     "explanation": "In your game, you played Qg2+ (cp_loss: 790). The best move was gxf6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 34
+    "move_number": 34,
+    "cp_loss": 790
   },
   {
     "fen": "rnb2k1r/pp4p1/2p1pBpp/3p1B2/P1PPP3/5P2/1P4K1/RN4NR b - - 0 18",
@@ -201,7 +211,8 @@
     "explanation": "In your game, you played Ke8 (cp_loss: 431). The best move was gxf6.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 36
+    "move_number": 36,
+    "cp_loss": 431
   },
   {
     "fen": "rnb1k2r/pp4B1/2p3pp/3p4/P1PPPp2/5P2/1P3K2/RN4NR b - - 1 21",
@@ -221,7 +232,8 @@
     "explanation": "In your game, you played h5 (cp_loss: 152). The best move was Rh7.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 42
+    "move_number": 42,
+    "cp_loss": 152
   },
   {
     "fen": "rnb1k3/pp4B1/2p3p1/3p4/PPPPPp2/5P2/7r/RN3KN1 b - - 2 25",
@@ -237,7 +249,8 @@
     "explanation": "In your game, you played Rf2+ (cp_loss: 810). The best move was dxe4.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 50
+    "move_number": 50,
+    "cp_loss": 810
   },
   {
     "fen": "r1b1k3/pp4B1/2p3p1/3p4/P1PPPp2/3n1P2/4K3/RN4N1 b - - 3 29",
@@ -253,7 +266,8 @@
     "explanation": "In your game, you played Bh3 (cp_loss: 375). The best move was dxc4.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 58
+    "move_number": 58,
+    "cp_loss": 375
   },
   {
     "fen": "r4k2/pp6/2p3p1/3pP3/P1PP1p2/5P2/Rn1K4/1N3bN1 b - - 1 33",
@@ -269,7 +283,8 @@
     "explanation": "In your game, you played Nd1 (cp_loss: 566). The best move was Nxc4+.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 66
+    "move_number": 66,
+    "cp_loss": 566
   },
   {
     "fen": "r4k2/pp6/2p3p1/3pP3/P1PP1p2/5P2/1R1K4/1N1n1bN1 b - - 3 34",
@@ -285,7 +300,8 @@
     "explanation": "In your game, you played dxc4 (cp_loss: 926). The best move was Nxb2.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 68
+    "move_number": 68,
+    "cp_loss": 926
   },
   {
     "fen": "r4k2/pp6/2p3p1/4P3/P1pP1p2/5P1N/1R1K4/1N1n1b2 b - - 1 35",
@@ -301,7 +317,8 @@
     "explanation": "In your game, you played Re8 (cp_loss: 421). The best move was Nxb2.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 70
+    "move_number": 70,
+    "cp_loss": 421
   },
   {
     "fen": "4rk2/pp6/2p3p1/4P3/P1pP1p2/2N2P1N/1R1K4/3n1b2 b - - 3 36",
@@ -317,7 +334,8 @@
     "explanation": "In your game, you played Nxc3 (cp_loss: 221). The best move was Nxb2.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 72
+    "move_number": 72,
+    "cp_loss": 221
   },
   {
     "fen": "4rk2/pp6/2p3p1/4P3/P1pP1p2/2n2P2/1R1K4/5bN1 b - - 1 37",
@@ -333,7 +351,8 @@
     "explanation": "In your game, you played Ne4+ (cp_loss: 155). The best move was Nd5.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 74
+    "move_number": 74,
+    "cp_loss": 155
   },
   {
     "fen": "4rk2/pp6/2p3p1/4P3/P2Pnp2/2p2P2/5R2/2K2bN1 b - - 1 39",
@@ -349,7 +368,8 @@
     "explanation": "In your game, you played c2 (cp_loss: 667). The best move was Nxf2.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 78
+    "move_number": 78,
+    "cp_loss": 667
   },
   {
     "fen": "4rk2/pp6/2p3p1/4P3/P2Pnp2/5P2/5R2/2K2bN1 b - - 0 41",
@@ -365,7 +385,8 @@
     "explanation": "In your game, you played Rd8 (cp_loss: 989). The best move was Nxf2.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 82
+    "move_number": 82,
+    "cp_loss": 989
   },
   {
     "fen": "5k2/pp6/2p3p1/4P3/P2rPR2/8/8/2K2bN1 b - - 0 43",
@@ -385,7 +406,8 @@
     "explanation": "In your game, you played Kg8 (cp_loss: 101). The best move was Ke7.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 86
+    "move_number": 86,
+    "cp_loss": 101
   },
   {
     "fen": "6k1/pp6/2p3p1/4P3/P2rPR2/7N/8/2K2b2 b - - 2 44",
@@ -401,7 +423,8 @@
     "explanation": "In your game, you played Rd1+ (cp_loss: 787). The best move was Bxh3.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 88
+    "move_number": 88,
+    "cp_loss": 787
   },
   {
     "fen": "6k1/pp6/2p3p1/4P3/P3PR2/7N/8/3K1b2 b - - 0 45",
@@ -417,7 +440,8 @@
     "explanation": "In your game, you played Bg2 (cp_loss: 344). The best move was Bxh3.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 90
+    "move_number": 90,
+    "cp_loss": 344
   },
   {
     "fen": "6k1/pp6/2p3p1/4P3/P3PR2/7N/6b1/2K5 b - - 2 46",
@@ -433,7 +457,8 @@
     "explanation": "In your game, you played b6 (cp_loss: 574). The best move was Bxh3.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 92
+    "move_number": 92,
+    "cp_loss": 574
   },
   {
     "fen": "6k1/p7/1pp5/4P3/P3Pp2/7N/6b1/3K4 b - - 1 49",
@@ -449,7 +474,8 @@
     "explanation": "In your game, you played f3 (cp_loss: 470). The best move was Bxh3.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 98
+    "move_number": 98,
+    "cp_loss": 470
   },
   {
     "fen": "6k1/p7/1pp5/4P3/P3P3/5p1N/2K3b1/8 b - - 1 50",
@@ -465,7 +491,8 @@
     "explanation": "In your game, you played f2 (cp_loss: 1195). The best move was Bxh3.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 100
+    "move_number": 100,
+    "cp_loss": 1195
   },
   {
     "fen": "6k1/p7/2p5/1p5b/8/8/2q5/K7 b - - 3 67",
@@ -485,7 +512,8 @@
     "explanation": "In your game, you played c5 (cp_loss: 9998). The best move was Qc1+.",
     "source": "game",
     "source_file": "game_20260206_191302_add3519c.pgn",
-    "move_number": 134
+    "move_number": 134,
+    "cp_loss": 9998
   },
   {
     "fen": "rnbq1b1r/1pp1kpp1/3p1n2/p3p2p/3PPP2/2N5/PPP1Q1PP/R1B1KBNR w KQ - 0 7",
@@ -501,7 +529,8 @@
     "explanation": "In your game, you played Nd5+ (cp_loss: 191). The best move was fxe5.",
     "source": "game",
     "source_file": "game_20260207_061121_0ac502ec.pgn",
-    "move_number": 13
+    "move_number": 13,
+    "cp_loss": 191
   },
   {
     "fen": "rn1q1b1r/1pp2pp1/3p1k2/p2P3p/3PQPb1/8/PPPB2PP/R3KBNR w KQ - 3 11",
@@ -517,7 +546,8 @@
     "explanation": "In your game, you played Qf3 (cp_loss: 516). The best move was Bd3.",
     "source": "game",
     "source_file": "game_20260207_061121_0ac502ec.pgn",
-    "move_number": 21
+    "move_number": 21,
+    "cp_loss": 516
   },
   {
     "fen": "rn4qr/1p2bpk1/3p2p1/p1pP1P2/3P2Q1/3B4/PPPB2PP/R3K2R w KQ c6 0 19",
@@ -533,7 +563,8 @@
     "explanation": "In your game, you played dxc5 (cp_loss: 123). The best move was fxg6.",
     "source": "game",
     "source_file": "game_20260207_061121_0ac502ec.pgn",
-    "move_number": 37
+    "move_number": 37,
+    "cp_loss": 123
   },
   {
     "fen": "r3kbnr/1p2pppp/p1pq1n2/7b/3PpN2/2NQ2P1/PPP2P1P/R1B2RK1 w kq - 0 11",
@@ -553,7 +584,8 @@
     "explanation": "In your game, you played Qxe4 (cp_loss: 238). The best move was Nxe4.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 7
+    "move_number": 7,
+    "cp_loss": 238
   },
   {
     "fen": "3rkbnr/1p2pp1p/p1p2np1/2P1R3/1P3N2/2N2bP1/P1P2P1P/R1B3K1 w k - 1 17",
@@ -569,7 +601,8 @@
     "explanation": "In your game, you played Bd2 (cp_loss: 191). The best move was Re3.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 19
+    "move_number": 19,
+    "cp_loss": 191
   },
   {
     "fen": "4kbnr/1p2pp1p/p1p2np1/2P1R3/1P3N2/2NP2P1/P2B1P1P/R5Kb w k - 1 19",
@@ -585,7 +618,8 @@
     "explanation": "In your game, you played b5 (cp_loss: 105). The best move was Kxh1.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 23
+    "move_number": 23,
+    "cp_loss": 105
   },
   {
     "fen": "4kbnr/3npp1p/p1p3p1/2P1R3/5N2/2NP1bP1/P2B1P1P/1R4K1 w k - 2 22",
@@ -601,7 +635,8 @@
     "explanation": "In your game, you played Rxe7+ (cp_loss: 750). The best move was Re3.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 29
+    "move_number": 29,
+    "cp_loss": 750
   },
   {
     "fen": "3k2nr/3nbp1p/p1p3p1/2P5/3P1N2/2N2bP1/P2B1P1P/1R4K1 w - - 1 24",
@@ -621,7 +656,8 @@
     "explanation": "In your game, you played d5 (cp_loss: 115). The best move was Nd3.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 33
+    "move_number": 33,
+    "cp_loss": 115
   },
   {
     "fen": "3k2nr/3n1p1p/p1p3p1/2bP4/5N2/2N2bP1/P2B1P1P/1R4K1 w - - 0 25",
@@ -637,7 +673,8 @@
     "explanation": "In your game, you played Rb8+ (cp_loss: 310). The best move was Na4.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 35
+    "move_number": 35,
+    "cp_loss": 310
   },
   {
     "fen": "1R4nr/2kn1p1p/p1p3p1/2bP4/5N2/2N2bP1/P2B1P1P/6K1 w - - 2 26",
@@ -653,7 +690,8 @@
     "explanation": "In your game, you played d6+ (cp_loss: 411). The best move was Re8.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 37
+    "move_number": 37,
+    "cp_loss": 411
   },
   {
     "fen": "3R2nr/1k1n1p1p/p1pb2p1/8/5N2/2N3P1/P2B1PbP/6K1 w - - 4 29",
@@ -669,7 +707,8 @@
     "explanation": "In your game, you played Nxg2 (cp_loss: 491). The best move was Rxd7+.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 43
+    "move_number": 43,
+    "cp_loss": 491
   },
   {
     "fen": "4R1nr/2k2p1p/p1pb1np1/8/8/2N3P1/P2B1PNP/6K1 w - - 3 31",
@@ -689,7 +728,8 @@
     "explanation": "In your game, you played Re4 (cp_loss: 468). The best move was Ra8.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 47
+    "move_number": 47,
+    "cp_loss": 468
   },
   {
     "fen": "5r2/2k2p1p/p1p2np1/8/5b1R/2N3P1/P4PNP/6K1 w - - 0 35",
@@ -705,7 +745,8 @@
     "explanation": "In your game, you played Nxf4 (cp_loss: 230). The best move was Rxf4.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 55
+    "move_number": 55,
+    "cp_loss": 230
   },
   {
     "fen": "1k3r2/5p1p/p1p3p1/3N4/5N1R/6P1/P4P1P/6K1 w - - 1 37",
@@ -721,7 +762,8 @@
     "explanation": "In your game, you played Nxg6 (cp_loss: 195). The best move was Nf6.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 59
+    "move_number": 59,
+    "cp_loss": 195
   },
   {
     "fen": "4r3/k4p1p/p1p3N1/3N4/1R6/6P1/P4P1P/6K1 w - - 3 39",
@@ -741,7 +783,8 @@
     "explanation": "In your game, you played Kg2 (cp_loss: 108). The best move was Nge7.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 63
+    "move_number": 63,
+    "cp_loss": 108
   },
   {
     "fen": "8/8/8/8/2k5/5NP1/P4PKP/8 w - - 2 58",
@@ -761,7 +804,8 @@
     "explanation": "In your game, you played h3 (cp_loss: 8630). The best move was h4.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 101
+    "move_number": 101,
+    "cp_loss": 8630
   },
   {
     "fen": "8/8/8/8/1Q6/5NPP/5PK1/2k5 w - - 19 74",
@@ -777,7 +821,8 @@
     "explanation": "In your game, you played Qb3 (cp_loss: 9996). The best move was Qc3+.",
     "source": "game",
     "source_file": "game_20260208_214405_5ec47a6c.pgn",
-    "move_number": 133
+    "move_number": 133,
+    "cp_loss": 9996
   },
   {
     "fen": "8/8/8/8/1Q6/5NPP/5PK1/3k4 w - - 23 76",
@@ -793,6 +838,7 @@
     "explanation": "In your game, you played Qb2 (cp_loss: 9999). The best move was Qd2#.",
     "source": "game",
     "source_file": "game_20260208_214709_5ec47a6c.pgn",
-    "move_number": 137
+    "move_number": 137,
+    "cp_loss": 9999
   }
 ]

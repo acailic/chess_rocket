@@ -268,6 +268,7 @@
   let board = null;
   let lastFen = null;
   let gameActive = false;
+  let resizeBound = false;
 
   function initBoard(orientation) {
     const main = document.getElementById('main-content');
@@ -280,7 +281,11 @@
       draggable: false,
       pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
     });
-    window.addEventListener('resize', () => board.resize());
+    // initBoard runs on every board switch — bind resize only once
+    if (!resizeBound) {
+      window.addEventListener('resize', () => board.resize());
+      resizeBound = true;
+    }
     gameActive = true;
   }
 

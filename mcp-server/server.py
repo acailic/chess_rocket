@@ -27,6 +27,7 @@ from mcp.server.fastmcp import FastMCP
 
 from scripts.engine import ChessEngine
 from scripts.models import GameState, MoveEvaluation
+from scripts.motif_detector import detect_motif
 from scripts.openings import OpeningsDB
 from scripts.srs import SRSManager
 from scripts.weakness_profile import (
@@ -228,7 +229,17 @@ def _load_games_state() -> dict:
             old = json.loads(legacy.read_text(encoding="utf-8"))
             gid = old.get("game_id")
             if gid:
-                return {"games": {gid: old}, "focused": gid, "updated_at": None}
+                migrated = {"games": {gid: old}, "focused": gid, "updated_at": None}
+                # Persist immediately so the dashboard (which reads the file,
+                # not memory) sees the migrated game without waiting for a move.
+                _DATA_DIR.mkdir(parents=True, exist_ok=True)
+                tmp = _DATA_DIR / "current_games.tmp"
+                tmp.write_text(
+                    json.dumps(migrated, indent=2, default=str, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+                os.replace(tmp, _DATA_DIR / _GAMES_STATE_FILE)
+                return migrated
         except (json.JSONDecodeError, OSError):
             pass
     return {"games": {}, "focused": None, "updated_at": None}
@@ -846,6 +857,20 @@ def set_position(fen: str) -> dict:
     return minify_game_state(state)
 
 
+def _best_move_motif(board: chess.Board, best_move_san: str) -> str | None:
+    """Detect the tactical motif of the engine's best move in a position.
+
+    MoveEvaluation.tactical_motif is always None (engine.evaluate_move does
+    not detect motifs), so SRS cards mine the motif here — the motif of the
+    move the player MISSED is the trainable pattern.
+    """
+    try:
+        move = board.parse_san(best_move_san)
+    except (chess.InvalidMoveError, chess.IllegalMoveError, chess.AmbiguousMoveError):
+        return None
+    return detect_motif(board, move)
+
+
 @mcp.tool()
 def srs_add_card(
     game_id: str,
@@ -886,7 +911,7 @@ def srs_add_card(
         best_move=evaluation.best_move_san,
         cp_loss=evaluation.cp_loss,
         classification=evaluation.classification,
-        motif=evaluation.tactical_motif,
+        motif=evaluation.tactical_motif or _best_move_motif(board, evaluation.best_move_san),
         explanation=explanation,
     )
     return card
@@ -1081,13 +1106,13 @@ def _read_weakness_inputs() -> tuple[list[dict], list[dict], list[dict]]:
 
     session_logs: list[dict] = []
     sessions_dir = _DATA_DIR / "sessions"
-    try:
-        for log_path in sorted(sessions_dir.glob("*.json")):
+    for log_path in sorted(sessions_dir.glob("*.json")):
+        try:
             loaded = json.loads(log_path.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                session_logs.append(loaded)
-    except (json.JSONDecodeError, OSError):
-        pass
+        except (json.JSONDecodeError, OSError):
+            continue  # one corrupt log must not hide the rest of the trend
+        if isinstance(loaded, dict):
+            session_logs.append(loaded)
 
     return srs_cards, game_mistakes, session_logs
 
@@ -1238,7 +1263,10 @@ def create_srs_cards_from_game(game_id: str, cp_threshold: int = 80) -> dict:
                         best_move=evaluation.best_move_san,
                         cp_loss=evaluation.cp_loss,
                         classification=evaluation.classification,
-                        motif=evaluation.tactical_motif,
+                        motif=(
+                            evaluation.tactical_motif
+                            or _best_move_motif(replay_board, evaluation.best_move_san)
+                        ),
                         explanation=explanation,
                     )
                     mistakes.append({
@@ -1298,8 +1326,6 @@ def generate_puzzles_from_game(game_id: str, cp_threshold: int = 100) -> dict:
             "puzzle_file": "puzzles/from-games.json",
         }
 
-    from scripts.motif_detector import detect_motif
-
     puzzles_dir = _PROJECT_ROOT / "puzzles"
     puzzles_dir.mkdir(parents=True, exist_ok=True)
     from_games_path = puzzles_dir / "from-games.json"
@@ -1358,6 +1384,7 @@ def generate_puzzles_from_game(game_id: str, cp_threshold: int = 100) -> dict:
                             "solution_moves": [best_move_obj.uci()],
                             "solution_san": [evaluation.best_move_san],
                             "motif": motif or "tactics",
+                            "cp_loss": evaluation.cp_loss,
                             "difficulty": (
                                 "beginner" if evaluation.cp_loss > 300
                                 else "intermediate" if evaluation.cp_loss > 150
