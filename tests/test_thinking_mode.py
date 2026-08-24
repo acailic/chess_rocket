@@ -202,6 +202,36 @@ class TestMakeMoveGuard:
         assert "error" not in make_move(other["game_id"], "d4")
 
 
+engine_move = _server.engine_move
+
+
+class TestEngineMoveGuard:
+    def test_engine_move_blocked_on_player_turn(self, stubbed_game):
+        game_id, _ = stubbed_game
+        set_thinking_mode(game_id, True)
+        result = engine_move(game_id)
+        assert result.get("error") == "thinking_required"
+
+    def test_engine_move_ok_on_engine_turn(self, stubbed_game):
+        game_id, game = stubbed_game
+        game["engine"].get_engine_move = lambda board: _server.chess.Move.from_uci("e7e5")
+        set_thinking_mode(game_id, True)
+        submit_thinking(game_id, ["e4", "Nf3"], "threat", "e4")
+        make_move(game_id, "e4")
+        result = engine_move(game_id)
+        assert "error" not in result
+        assert "e5" in result["move_list"]
+
+    def test_stale_pending_not_accepted(self, stubbed_game):
+        game_id, game = stubbed_game
+        set_thinking_mode(game_id, True)
+        submit_thinking(game_id, ["e4", "Nf3"], "threat", "e4")
+        game["pending_thinking"]["ply"] = 99  # stale: board has moved on
+        result = make_move(game_id, "e4")
+        assert result.get("error") == "thinking_required"
+        assert game["pending_thinking"] is not None
+
+
 class TestUndoClearsThinking:
     def test_undo_trims_log_and_pending(self, stubbed_game):
         game_id, game = stubbed_game

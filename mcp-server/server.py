@@ -502,8 +502,13 @@ def make_move(game_id: str, move: str) -> dict:
         legal = [board.san(m) for m in board.legal_moves]
         return {"error": f"Illegal move: {move}. Legal moves: {legal}"}
 
-    # Think-aloud guard: training mode requires reasoning before the move
-    if game.get("thinking_mode") and game.get("pending_thinking") is None:
+    # Think-aloud guard: training mode requires reasoning before the move.
+    # Pending thinking is only valid for the ply it was submitted on.
+    pending = game.get("pending_thinking")
+    pending_valid = (
+        pending is not None and pending.get("ply") == len(board.move_stack)
+    )
+    if game.get("thinking_mode") and not pending_valid:
         return {
             "error": "thinking_required",
             "message": "Submit candidates via submit_thinking before making "
@@ -513,8 +518,7 @@ def make_move(game_id: str, move: str) -> dict:
     board.push(chess_move)
 
     # Consume pending think-aloud into the per-move log
-    pending = game.get("pending_thinking")
-    if pending is not None:
+    if pending_valid:
         game["pending_thinking"] = None
         game.setdefault("thinking_log", []).append({
             "ply": len(board.move_stack) - 1,
@@ -548,6 +552,17 @@ def engine_move(game_id: str) -> dict:
 
     if board.is_game_over():
         return {"error": f"Game is already over. Result: {board.result()}"}
+
+    # Think-aloud guard: the engine cannot play the student's move for them
+    player_turn = board.turn == (
+        chess.WHITE if game["player_color"] == "white" else chess.BLACK
+    )
+    if game.get("thinking_mode") and player_turn:
+        return {
+            "error": "thinking_required",
+            "message": "Submit candidates via submit_thinking before making "
+                       "a move in training mode.",
+        }
 
     engine: ChessEngine = game["engine"]
     chess_move = engine.get_engine_move(board)
@@ -771,6 +786,7 @@ def submit_thinking(game_id: str, candidates: list[str], threat: str, chosen: st
         "chosen": chosen,
         "grade": grade,
         "eval_available": eval_available,
+        "ply": len(board.move_stack),
     }
 
     chosen_eval = next((e for e in evaluated if e["san"] == chosen), None)
