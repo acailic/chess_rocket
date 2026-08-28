@@ -156,6 +156,23 @@
   .dot.your-move { background: var(--green); }
   .dot.engine { background: var(--text-dim); }
   .dot.over { background: var(--red); }
+  /* New game button + toast */
+  .new-game-btn {
+    background: var(--accent); color: #fff; border: none;
+    padding: 6px 14px; border-radius: 6px; cursor: pointer;
+    font-size: 0.85rem; font-family: inherit; font-weight: 600;
+  }
+  .new-game-btn:hover { filter: brightness(1.15); }
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--accent); border-radius: 8px;
+    padding: 10px 18px; font-size: 0.9rem; max-width: 90vw;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    z-index: 100;
+  }
+  #toast.visible { opacity: 1; }
 </style>
 </head>
 <body>
@@ -165,10 +182,13 @@
   <div class="header-stats">
     <span id="session-info">Session #--</span>
     <span id="streak-info">Streak: --</span>
+    <button class="new-game-btn" id="new-game-btn">+ Nova partija</button>
   </div>
 </header>
 
 <div class="tabs" id="game-tabs"></div>
+
+<div id="toast"></div>
 
 <div class="main" id="main-content">
   <div class="waiting" id="waiting">
@@ -269,6 +289,8 @@
   let lastFen = null;
   let gameActive = false;
   let resizeBound = false;
+  let currentGameState = null;  // focused game state, for drag guards
+  let moveInFlight = false;     // block double-drag while server replies
 
   function initBoard(orientation) {
     const main = document.getElementById('main-content');
@@ -278,8 +300,10 @@
     board = Chessboard('board', {
       position: 'start',
       orientation: orientation || 'white',
-      draggable: false,
+      draggable: true,
       pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+      onDragStart: onDragStart,
+      onDrop: onDrop,
     });
     // initBoard runs on every board switch — bind resize only once
     if (!resizeBound) {
@@ -287,6 +311,78 @@
       resizeBound = true;
     }
     gameActive = true;
+  }
+
+  function onDragStart(source, piece, position, orientation) {
+    if (!currentGameState || currentGameState.is_game_over) return false;
+    if (moveInFlight) return false;
+    // Only the player's own pieces, only on the player's turn
+    const playerColor = currentGameState.player_color || 'white';
+    if (piece.charAt(0) !== playerColor.charAt(0)) return false;
+    const turn = (currentGameState.fen || '').split(' ')[1];
+    const playerTurn = playerColor === 'white' ? 'w' : 'b';
+    if (turn !== playerTurn) return false;
+    return true;
+  }
+
+  function showToast(text) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.classList.add('visible');
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => el.classList.remove('visible'), 3500);
+  }
+
+  function explainError(err) {
+    if (err === 'thinking_required') {
+      return '\uD83E\uDDE0 Trening mod: prvo mi po\u0161alji razmi\u0161ljanje u chatu (kandidati + pretnja), pa igraj';
+    }
+    if (String(err).startsWith('Illegal move')) return '\u26D4 Illegalan potez';
+    return '\u26A0 ' + err;
+  }
+
+  async function onDrop(source, target) {
+    if (source === target) return;
+    moveInFlight = true;
+    try {
+      const resp = await fetch('/api/move', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          game_id: selectedGameId, from: source, to: target,
+        }),
+      });
+      const data = await resp.json();
+      if (data && data.error) {
+        showToast(explainError(data.error));
+        return 'snapback';
+      }
+      // Success: poll (<=500ms) redraws with the engine's reply
+      poll();
+    } catch (e) {
+      showToast('\u26A0 Server ne odgovara');
+      return 'snapback';
+    } finally {
+      moveInFlight = false;
+    }
+  }
+
+  async function newGame() {
+    try {
+      const resp = await fetch('/api/new_game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          target_elo: 400, player_color: 'white', label: 'Trening 400',
+        }),
+      });
+      const data = await resp.json();
+      if (data && data.error) { showToast(explainError(data.error)); return; }
+      if (data && data.game_id) selectedGameId = data.game_id;
+      poll();
+    } catch (e) {
+      showToast('\u26A0 Server ne odgovara');
+    }
   }
 
   function capturedToUnicode(pieces, color) {
@@ -500,6 +596,7 @@
       const state = games[selectedGameId];
       renderTabs(payload, selectedGameId);
       if (!state || !state.fen) return;
+      currentGameState = state;
 
       if (renderedGameId !== selectedGameId) {
         // Switching boards (or first render): rebuild panels cleanly.
@@ -526,6 +623,8 @@
       // Server might be down, just retry
     }
   }
+
+  document.getElementById('new-game-btn').addEventListener('click', newGame);
 
   setInterval(poll, 500);
   poll();
