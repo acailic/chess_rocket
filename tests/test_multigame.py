@@ -43,6 +43,35 @@ def _read_store(tmp_path: Path) -> dict:
     return json.loads((tmp_path / "current_games.json").read_text(encoding="utf-8"))
 
 
+class TestConcurrentWrites:
+    def test_parallel_syncs_do_not_race_on_tmp_file(self, isolated_data_dir):
+        """Fixed tmp names made concurrent writers os.replace() each other's
+        temp file (seen live: dashboard + test suite writing at once)."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        def sync_one(i: int) -> None:
+            gid = f"race-game-{i}"
+            _server._games[gid] = {"engine": None, "board": None}
+            _server._sync_games_json(gid, {"game_id": gid, "is_game_over": False})
+
+        errors: list[Exception] = []
+
+        def safe_sync(i: int) -> None:
+            try:
+                sync_one(i)
+            except Exception as exc:  # noqa: BLE001 — collect for assertion
+                errors.append(exc)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(safe_sync, range(32)))
+
+        assert not errors, errors[:3]
+        store = _read_store(isolated_data_dir)
+        assert len(store["games"]) == 32
+        # No .tmp litter left behind
+        assert not list(isolated_data_dir.glob("*.tmp"))
+
+
 class TestUpsertAndFocus:
     def test_two_games_both_in_file(self, isolated_data_dir):
         g1 = new_game(target_elo=600, label="Board 1")

@@ -173,6 +173,13 @@
     z-index: 100;
   }
   #toast.visible { opacity: 1; }
+  #conn-banner {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: var(--red); color: #fff; text-align: center;
+    padding: 8px 16px; font-size: 0.9rem; font-weight: 600;
+    display: none; z-index: 200;
+  }
+  #conn-banner.visible { display: block; }
 </style>
 </head>
 <body>
@@ -189,6 +196,7 @@
 <div class="tabs" id="game-tabs"></div>
 
 <div id="toast"></div>
+<div id="conn-banner">Veza sa serverom prekinuta — tabla je zamrla. Osveži stranicu (F5) kad server ponovo radi.</div>
 
 <div class="main" id="main-content">
   <div class="waiting" id="waiting">
@@ -579,10 +587,14 @@
     });
   }
 
+  let pollFailures = 0;
+
   async function poll() {
     try {
       const resp = await fetch('/api/games');
-      if (!resp.ok) return;
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      pollFailures = 0;
+      document.getElementById('conn-banner').classList.remove('visible');
       const payload = await resp.json();
       const games = (payload && payload.games) || {};
       const ids = Object.keys(games);
@@ -620,7 +632,11 @@
 
       updatePanels(state);
     } catch (e) {
-      // Server might be down, just retry
+      // Server might be down — after a few misses tell the user clearly
+      pollFailures++;
+      if (pollFailures >= 5) {
+        document.getElementById('conn-banner').classList.add('visible');
+      }
     }
   }
 

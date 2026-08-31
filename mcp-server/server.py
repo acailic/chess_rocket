@@ -7,9 +7,12 @@ to data/current_games.json after every move for dashboard consumption.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
+import tempfile
+import threading
 import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -199,6 +202,30 @@ _GAMES_STATE_FILE = "current_games.json"
 _LEGACY_STATE_FILE = "current_game.json"
 _FINISHED_KEEP = 3
 
+# Serializes the store's load→mutate→write cycle across threads in this
+# process (see _sync_games_json).
+_store_lock = threading.Lock()
+
+
+def _atomic_write_text(path: Path, text: str) -> None:
+    """Write text to path atomically.
+
+    The temp file gets a unique name: a fixed one (e.g. current_games.tmp)
+    let concurrent writers — dashboard process + MCP session, or threads —
+    os.replace() each other's temp file and crash with FileNotFoundError.
+    """
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(path.parent), prefix=path.name + ".", suffix=".tmp"
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp_name, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp_name)
+        raise
+
 
 def _load_games_state() -> dict:
     """Load data/current_games.json, migrating from legacy current_game.json.
@@ -233,12 +260,10 @@ def _load_games_state() -> dict:
                 # Persist immediately so the dashboard (which reads the file,
                 # not memory) sees the migrated game without waiting for a move.
                 _DATA_DIR.mkdir(parents=True, exist_ok=True)
-                tmp = _DATA_DIR / "current_games.tmp"
-                tmp.write_text(
+                _atomic_write_text(
+                    _DATA_DIR / _GAMES_STATE_FILE,
                     json.dumps(migrated, indent=2, default=str, ensure_ascii=False),
-                    encoding="utf-8",
                 )
-                os.replace(tmp, _DATA_DIR / _GAMES_STATE_FILE)
                 return migrated
         except (json.JSONDecodeError, OSError):
             pass
@@ -269,25 +294,25 @@ def _sync_games_json(game_id: str, game_state: dict) -> None:
     Sets focused to the game that just moved, drops stale games from previous
     server sessions (not in this process's in-memory store, not finished),
     prunes finished games beyond _FINISHED_KEEP, and writes via temp file +
-    os.replace().
+    os.replace(). The lock makes the load→mutate→write cycle atomic within
+    this process (dashboard threads); the unique tmp name keeps concurrent
+    os.replace() from a *different* process from crashing.
     """
-    _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    state = _load_games_state()
-    state["games"] = {
-        gid: g for gid, g in state["games"].items()
-        if gid in _games or g.get("is_game_over")
-    }
-    state["games"][game_id] = game_state
-    state["focused"] = game_id
-    state["updated_at"] = datetime.now(timezone.utc).isoformat()
-    _prune_finished_games(state)
-    target = _DATA_DIR / _GAMES_STATE_FILE
-    tmp = _DATA_DIR / "current_games.tmp"
-    tmp.write_text(
-        json.dumps(state, indent=2, default=str, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    os.replace(tmp, target)
+    with _store_lock:
+        _DATA_DIR.mkdir(parents=True, exist_ok=True)
+        state = _load_games_state()
+        state["games"] = {
+            gid: g for gid, g in state["games"].items()
+            if gid in _games or g.get("is_game_over")
+        }
+        state["games"][game_id] = game_state
+        state["focused"] = game_id
+        state["updated_at"] = datetime.now(timezone.utc).isoformat()
+        _prune_finished_games(state)
+        _atomic_write_text(
+            _DATA_DIR / _GAMES_STATE_FILE,
+            json.dumps(state, indent=2, default=str, ensure_ascii=False),
+        )
 
 
 def _auto_save_pgn(game_id: str, game: dict) -> None:
@@ -347,10 +372,7 @@ def _auto_save_pgn(game_id: str, game: dict) -> None:
     games_dir.mkdir(parents=True, exist_ok=True)
     timestamp = now.strftime("%Y%m%d_%H%M%S")
     filename = f"game_{timestamp}_{game_id[:8]}.pgn"
-    target = games_dir / filename
-    tmp = games_dir / f"{filename}.tmp"
-    tmp.write_text(str(pgn_game) + "\n", encoding="utf-8")
-    os.replace(tmp, target)
+    _atomic_write_text(games_dir / filename, str(pgn_game) + "\n")
 
 
 def _get_game(game_id: str) -> dict | None:
@@ -1168,12 +1190,10 @@ def save_session(
 
     # Write progress atomically
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    tmp_progress = _DATA_DIR / "progress.json.tmp"
-    tmp_progress.write_text(
+    _atomic_write_text(
+        progress_path,
         json.dumps(progress, indent=2, ensure_ascii=False),
-        encoding="utf-8",
     )
-    os.replace(tmp_progress, progress_path)
 
     # Build session log
     session_num = progress["sessions_completed"]
@@ -1203,12 +1223,10 @@ def save_session(
     sessions_dir = _DATA_DIR / "sessions"
     sessions_dir.mkdir(parents=True, exist_ok=True)
     session_file = f"{session_id}.json"
-    tmp_session = sessions_dir / f"{session_file}.tmp"
-    tmp_session.write_text(
+    _atomic_write_text(
+        sessions_dir / session_file,
         json.dumps(session_log, indent=2, ensure_ascii=False),
-        encoding="utf-8",
     )
-    os.replace(tmp_session, sessions_dir / session_file)
 
     # Refresh the weakness profile so it reflects this session's mistakes
     try:
@@ -1298,13 +1316,10 @@ def _refresh_weakness_profile() -> dict:
     )
     profile["trend"] = accuracy_trend(session_logs)
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
-    target = _DATA_DIR / "weakness_profile.json"
-    tmp = _DATA_DIR / "weakness_profile.tmp"
-    tmp.write_text(
+    _atomic_write_text(
+        _DATA_DIR / "weakness_profile.json",
         json.dumps(profile, indent=2, ensure_ascii=False),
-        encoding="utf-8",
     )
-    os.replace(tmp, target)
     return profile
 
 
