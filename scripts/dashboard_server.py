@@ -104,6 +104,95 @@ def _classify_move(cp_loss: int) -> str:
     return "blunder"
 
 
+def _filter_due_srs_cards(cards: list, now=None) -> list:
+    """Select due SRS cards using the shared SRS date parser.
+
+    Delegates to scripts.srs.is_card_due so the web flow and the SRS CLI
+    agree on ISO strings, legacy numeric epochs, and unparseable values
+    (treated as due). Prevents the old string-vs-float comparison crash.
+    """
+    from datetime import datetime, timezone
+
+    from scripts.srs import is_card_due
+
+    if now is None:
+        now = datetime.now(timezone.utc)
+    return [c for c in cards if isinstance(c, dict) and is_card_due(c, now)]
+
+
+_learning_service_instance = None
+_learning_engine_instance = None
+_learning_engine_lock = threading.Lock()
+_minigame_service_instance = None
+
+
+def _minigame_service():
+    """Lazily build the shared MiniGameService (needs Stockfish to play)."""
+    global _minigame_service_instance
+    if _minigame_service_instance is None:
+        from scripts.mini_games import MiniGameService
+
+        _minigame_service_instance = MiniGameService(
+            store=_learning_service().store,
+            engine_factory=_learning_engine_factory,
+        )
+    return _minigame_service_instance
+
+
+def _learning_engine_factory():
+    """Shared cached ChessEngine for lesson answer verification.
+
+    Raises (-> feedback layer treats as no engine) when Stockfish is
+    missing; the engine process is reused across requests.
+    """
+    global _learning_engine_instance
+    with _learning_engine_lock:
+        if _learning_engine_instance is None:
+            from scripts.engine import ChessEngine
+
+            _learning_engine_instance = ChessEngine()
+        return _learning_engine_instance
+
+
+def _learning_service():
+    """Lazily build the shared LessonService (single profile per process)."""
+    global _learning_service_instance
+    if _learning_service_instance is None:
+        from scripts.learning_sessions import LessonService
+        from scripts.learning_store import LearningStore
+
+        _learning_service_instance = LessonService(
+            store=LearningStore(data_dir=_DATA_DIR / "learning"),
+            engine_factory=_learning_engine_factory,
+        )
+    return _learning_service_instance
+
+
+def _sanitize_learning_view(view):
+    """Strip server-only task answers before sending a view to the browser.
+
+    The server decides move outcomes; the client must never receive the
+    stored solutions (acceptable_moves_uci) ahead of a reveal. Handles the
+    nested 'active' view inside today() responses.
+    """
+    if not isinstance(view, dict):
+        return view
+    sanitized = dict(view)
+    task = sanitized.get("current_task")
+    if isinstance(task, dict):
+        task = dict(task)
+        task.pop("acceptable_moves_uci", None)
+        task.pop("solution_san", None)
+        sanitized["current_task"] = task
+    active = sanitized.get("active")
+    if isinstance(active, dict):
+        sanitized["active"] = _sanitize_learning_view(active)
+    for personal in sanitized.get("personal_tasks", []) or []:
+        if isinstance(personal, dict):
+            personal.pop("acceptable_moves_uci", None)
+    return sanitized
+
+
 def _convert_solution_to_san(fen: str, uci_moves: list[str]) -> list[str] | None:
     """Convert a puzzle's UCI solution moves to SAN by replaying them.
 
@@ -976,12 +1065,31 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._serve_puzzles()
         elif path == "/api/mistakes":
             self._serve_mistakes()
+        elif path == "/api/learning/today":
+            self._json_response(_sanitize_learning_view(_learning_service().today()))
+        elif path == "/api/learning/session":
+            self._handle_learning_session_get()
+        elif path == "/api/learning/progress":
+            self._json_response(_minigame_service().progress_overview())
+        elif path == "/api/learning/weekly":
+            from scripts.weekly_review import build_weekly_review
+
+            self._json_response(
+                build_weekly_review(
+                    store=_learning_service().store,
+                    srs_path=_DATA_DIR / "srs_cards.json",
+                )
+            )
         elif path == "/api/games":
             self._serve_games()
         elif path.startswith("/api/references/"):
             self._serve_reference(path)
         elif path.startswith("/assets3d/"):
             self._serve_3d_asset(path)
+        elif path == "/api/threats/stats":
+            self._handle_threats_stats()
+        elif path == "/api/threats/drill":
+            self._handle_threats_drill()
         else:
             self.send_error(404)
 
@@ -1008,8 +1116,349 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._handle_thinking_coach()
         elif self.path == "/api/undo":
             self._handle_undo()
+        elif self.path == "/api/learning/start":
+            self._handle_learning_start()
+        elif self.path == "/api/learning/action":
+            self._handle_learning_action()
+        elif self.path == "/api/learning/apply/start":
+            self._handle_minigame_start()
+        elif self.path == "/api/learning/apply/move":
+            self._handle_minigame_move()
+        elif self.path == "/api/learning/apply/retry":
+            self._handle_minigame_retry()
+        elif self.path == "/api/threats/analyze":
+            self._handle_threats_analyze()
+        elif self.path == "/api/threats/check":
+            self._handle_threats_check()
+        elif self.path == "/api/threats/result":
+            self._handle_threats_result()
         else:
             self.send_error(404)
+
+    def _handle_minigame_start(self) -> None:
+        """Start an apply-a-skill mini-game from a lesson position."""
+        data = self._read_json_body()
+        if data is None:
+            return
+        try:
+            record = _minigame_service().start(data.get("lesson_id", ""))
+        except ValueError as exc:
+            self._json_response({"status": "error", "error": str(exc)}, 400)
+            return
+        self._json_response(record)
+
+    def _handle_minigame_move(self) -> None:
+        """Apply one mini-game move (player) + engine reply, idempotently."""
+        data = self._read_json_body()
+        if data is None:
+            return
+        result = _minigame_service().move(
+            data.get("id", ""),
+            data.get("move_uci", ""),
+            data.get("action_id", ""),
+        )
+        code = 200 if result.get("status") != "error" else 400
+        self._json_response(result, code)
+
+    def _handle_minigame_retry(self) -> None:
+        """Reset a finished mini-game for another attempt."""
+        data = self._read_json_body()
+        if data is None:
+            return
+        try:
+            record = _minigame_service().retry(data.get("id", ""))
+        except ValueError as exc:
+            self._json_response({"status": "error", "error": str(exc)}, 400)
+            return
+        self._json_response(record)
+
+    # -----------------------------------------------------------------------
+    # Threat-awareness endpoints
+    # -----------------------------------------------------------------------
+
+    def _threats_engine(self):
+        """Return a ChessEngine for threat analysis, or None if unavailable."""
+        try:
+            return _learning_engine_factory()
+        except Exception:
+            return None
+
+    def _threats_stats_path(self) -> Path:
+        return _DATA_DIR / "learning" / "threat_stats.json"
+
+    def _load_drill_by_id(self, drill_id: str) -> dict | None:
+        """Load a drill item from threat-drills.json by id.
+
+        Returns the matching item dict or None if not found.
+        """
+        drills_path = _PUZZLES_DIR / "threat-drills.json"
+        if not drills_path.exists():
+            return None
+        try:
+            drills = json.loads(drills_path.read_text(encoding="utf-8"))
+            if not isinstance(drills, list):
+                return None
+            for item in drills:
+                if isinstance(item, dict) and item.get("id") == drill_id:
+                    return item
+        except (json.JSONDecodeError, OSError):
+            pass
+        return None
+
+    def _drill_to_threat(self, item: dict) -> dict:
+        """Build a find_threats-compatible dict from a stored drill item.
+
+        Preserves the stored ground truth so grading is reliable even when
+        the engine-free detector would miss the threat.
+        """
+        threat_san = item.get("threat_san") or ""
+        threat_uci = item.get("threat_uci") or ""
+        has_threat = bool(item.get("has_threat", False))
+        motif = item.get("motif") or ""
+        mate_threat = motif in ("mate", "back-rank")
+
+        from_sqs = [threat_uci[:2]] if len(threat_uci) >= 4 else []
+        to_sqs = [threat_uci[2:4]] if len(threat_uci) >= 4 else []
+        target_sqs = list(item.get("target_squares") or [])
+
+        if not has_threat:
+            explanation = "No significant threat detected."
+        else:
+            motif_phrases: dict[str, str] = {
+                "mate": " Checkmate threat!",
+                "back-rank": " Back-rank weakness!",
+                "fork": " Fork!",
+                "pin": " Pin!",
+                "skewer": " Skewer!",
+                "hanging-piece": " Hanging piece!",
+            }
+            motif_phrase = motif_phrases.get(motif, "")
+            explanation = (
+                f"If you ignore it, your opponent plays {threat_san}.{motif_phrase}"
+            )
+
+        return {
+            "has_threat": has_threat,
+            "severity_cp": 10_000 if mate_threat else 150,
+            "mate_threat": mate_threat,
+            "threat_moves_san": [threat_san] if threat_san else [],
+            "threat_moves_uci": [threat_uci] if threat_uci else [],
+            "from_squares": from_sqs,
+            "to_squares": to_sqs,
+            "target_squares": target_sqs,
+            "explanation": explanation,
+        }
+
+    def _handle_threats_analyze(self) -> None:
+        """POST /api/threats/analyze {fen} → find_threats result."""
+        data = self._read_json_body()
+        if data is None:
+            return
+        fen = (data.get("fen") or "").strip()
+        if not fen:
+            self._json_response({"error": "fen required"}, 400)
+            return
+        try:
+            board = chess.Board(fen)
+        except ValueError:
+            self._json_response({"error": "invalid fen"}, 400)
+            return
+        from scripts.threats import find_threats
+
+        engine = self._threats_engine()
+        self._json_response(find_threats(board, engine=engine))
+
+    def _handle_threats_check(self) -> None:
+        """POST /api/threats/check {fen, squares, no_threat, drill_id?} → grade_answer + threat.
+
+        When drill_id is provided and found in threat-drills.json, the stored
+        ground-truth threat is used for grading instead of the engine-free
+        detector (which catches only ~65% of drill threats).
+        """
+        data = self._read_json_body()
+        if data is None:
+            return
+        fen = (data.get("fen") or "").strip()
+        if not fen:
+            self._json_response({"error": "fen required"}, 400)
+            return
+        try:
+            chess.Board(fen)
+        except ValueError:
+            self._json_response({"error": "invalid fen"}, 400)
+            return
+        from scripts.threats import find_threats, grade_answer
+
+        squares = data.get("squares") or []
+        no_threat = bool(data.get("no_threat", False))
+
+        # Use stored drill ground truth when drill_id is provided
+        drill_id = data.get("drill_id")
+        if drill_id:
+            drill_item = self._load_drill_by_id(drill_id)
+            if drill_item is not None:
+                threat = self._drill_to_threat(drill_item)
+                grading = grade_answer(threat, squares, no_threat)
+                self._json_response({**grading, "threat": threat})
+                return
+
+        board = chess.Board(fen)
+        engine = self._threats_engine()
+        threat = find_threats(board, engine=engine)
+        grading = grade_answer(threat, squares, no_threat)
+        self._json_response({**grading, "threat": threat})
+
+    def _handle_threats_result(self) -> None:
+        """POST /api/threats/result {source, correct, drill_id?, fen?} → stats.
+
+        Records the result, and when source=="drill" and incorrect, adds an
+        SRS card with motif "threat-awareness".  When drill_id is provided the
+        stored ground-truth item is used for the card (best move / explanation)
+        so the SRS card is accurate even without an engine.
+        """
+        data = self._read_json_body()
+        if data is None:
+            return
+        from scripts.threats import find_threats, load_stats, record_result
+
+        source = data.get("source", "drill")
+        correct = bool(data.get("correct", False))
+        drill_id = data.get("drill_id")
+        fen = (data.get("fen") or "").strip()
+
+        stats_path = self._threats_stats_path()
+        record_result(stats_path, source=source, correct=correct, drill_id=drill_id)
+
+        if source == "drill" and not correct:
+            try:
+                # Prefer stored drill data for the SRS card — engine-free
+                # detector is unreliable, stored ground truth is not.
+                drill_item = self._load_drill_by_id(drill_id) if drill_id else None
+                if drill_item is not None:
+                    threat = self._drill_to_threat(drill_item)
+                    srs_fen = fen or (drill_item.get("fen") or "")
+                elif fen:
+                    board = chess.Board(fen)
+                    engine = self._threats_engine()
+                    threat = find_threats(board, engine=engine)
+                    srs_fen = fen
+                else:
+                    threat = None
+                    srs_fen = ""
+
+                if threat and srs_fen:
+                    threat_san = (threat.get("threat_moves_san") or [""])[0]
+                    from scripts.srs import SRSManager
+
+                    srs = SRSManager(str(_DATA_DIR / "srs_cards.json"))
+                    srs.add_card(
+                        fen=srs_fen,
+                        player_move=threat_san or "?",
+                        best_move=threat_san or "?",
+                        cp_loss=threat.get("severity_cp", 150),
+                        classification="mistake",
+                        motif="threat-awareness",
+                        explanation=threat.get("explanation", ""),
+                    )
+            except Exception:
+                pass  # SRS failure is non-fatal
+
+        self._json_response(load_stats(stats_path))
+
+    def _handle_threats_stats(self) -> None:
+        """GET /api/threats/stats → stats."""
+        from scripts.threats import load_stats
+
+        self._json_response(load_stats(self._threats_stats_path()))
+
+    def _handle_threats_drill(self) -> None:
+        """GET /api/threats/drill?exclude=id1,id2 → random drill (no solutions)."""
+        drills_path = _PUZZLES_DIR / "threat-drills.json"
+        if not drills_path.exists():
+            self._json_response({"error": "no drills"}, 404)
+            return
+        try:
+            drills = json.loads(drills_path.read_text(encoding="utf-8"))
+            if not isinstance(drills, list) or not drills:
+                self._json_response({"error": "no drills"}, 404)
+                return
+        except (json.JSONDecodeError, OSError):
+            self._json_response({"error": "no drills"}, 404)
+            return
+
+        query = self.path.split("?", 1)[1] if "?" in self.path else ""
+        exclude_param = ""
+        for pair in query.split("&"):
+            if pair.startswith("exclude="):
+                exclude_param = pair[len("exclude="):]
+                break
+        exclude = set(exclude_param.split(",")) if exclude_param else set()
+
+        candidates = [d for d in drills if isinstance(d, dict) and d.get("id") not in exclude]
+        if not candidates:
+            candidates = [d for d in drills if isinstance(d, dict)]
+        if not candidates:
+            self._json_response({"error": "no drills"}, 404)
+            return
+
+        chosen = random.choice(candidates)
+        # Only id + fen: has_threat, motif ("quiet") and source ("opening:*")
+        # would all give the answer away.
+        safe = {"id": chosen.get("id"), "fen": chosen.get("fen")}
+        self._json_response(safe)
+
+    # -----------------------------------------------------------------------
+
+    def _handle_learning_start(self) -> None:
+        """Create (or resume) today's guided learning session."""
+        self._read_empty_body()
+        try:
+            view = _learning_service().start()
+        except ValueError as exc:
+            self._json_response({"status": "error", "error": str(exc)}, 400)
+            return
+        self._json_response(_sanitize_learning_view(view))
+
+    def _handle_learning_action(self) -> None:
+        """Apply one student action (move/hint/reveal/skip) idempotently."""
+        data = self._read_json_body()
+        if data is None:
+            return
+        result = _learning_service().action(data)
+        if "session" in result and result["session"] is not None:
+            result["session"] = _sanitize_learning_view(result["session"])
+        code = 200 if result.get("status") != "error" else 400
+        self._json_response(result, code)
+
+    def _handle_learning_session_get(self) -> None:
+        """Return the saved state (and summary when completed) of a session."""
+        query = self.path.split("?", 1)[1] if "?" in self.path else ""
+        params = dict(
+            pair.split("=", 1) for pair in query.split("&") if "=" in pair
+        )
+        session_id = params.get("id", "")
+        view = _learning_service().session_view(session_id)
+        if view is None:
+            self._json_response({"error": "session not found"}, 404)
+            return
+        self._json_response(_sanitize_learning_view(view))
+
+    def _read_empty_body(self) -> None:
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        if length:
+            try:
+                self.rfile.read(length)
+            except OSError:
+                pass
+
+    def _read_json_body(self):
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            body = self.rfile.read(length) if length else b"{}"
+            return json.loads(body)
+        except (json.JSONDecodeError, OSError) as exc:
+            self._json_response({"error": str(exc)}, 400)
+            return None
 
     def _handle_move(self) -> None:
         """Process a chess move: validate, apply, get engine response, return state."""
@@ -1628,9 +2077,8 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             return
 
         try:
-            current_time = time.time()
             cards = json.loads(srs_path.read_text())
-            due_cards = [c for c in cards if c.get("next_review", 0) <= current_time]
+            due_cards = _filter_due_srs_cards(cards)
             self._json_response(
                 {
                     "cards": cards,

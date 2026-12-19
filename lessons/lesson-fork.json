@@ -1,0 +1,90 @@
+{
+  "id": "lesson-fork",
+  "version": 1,
+  "skill": "fork",
+  "title": "The Fork: Attack Two Pieces at Once",
+  "goal": "Recognize and play knight moves that attack the king and another piece simultaneously.",
+  "audience_elo": [0, 1000],
+  "prerequisites": ["hanging-pieces"],
+  "intro": "A fork attacks two pieces at the same time. A knight fork on the enemy king is the deadliest: the king must move out of check, and the knight then takes the other piece.",
+  "estimated_minutes": 10,
+  "demo": {
+    "id": "demo",
+    "fen": "r3k2r/8/8/1N6/8/8/8/4K3 w - - 0 1",
+    "goal": "White to move. Fork the king and the rook.",
+    "acceptable_moves_uci": ["b5c7"],
+    "solution_san": "Nc7+",
+    "text": "The knight on b5 can jump to c7. From c7 it checks the king on e8 AND attacks the rook on a8. The king must move — then the knight takes the rook.",
+    "hints": [
+      "Find the square from which a knight would attack both the king and a rook.",
+      "Look for a jump to c7."
+    ],
+    "explanation": "Nc7+ forks king and rook. After the king moves, Nxa8 wins the rook. One knight, two targets."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "r3k1nr/2p1q1p1/bp1p3p/pN1Pp3/P1P3Pb/R2B1Q1P/1P3P2/2B2K1R w kq - 2 17",
+      "goal": "White to move. Find the knight fork that wins material.",
+      "acceptable_moves_uci": ["b5c7"],
+      "solution_san": "Nc7+",
+      "hints": [
+        "Can your knight land on a square that hits the king and something valuable?",
+        "c7 is the magic square again."
+      ],
+      "explanation": "Nc7+ forks the king and the rook on a8. The king must step away and Nxa8 collects the rook."
+    },
+    {
+      "id": "ch2",
+      "fen": "2k2bnr/ppp1pppp/2n5/q2N4/6b1/5N2/PP1BPPPP/R2QKB1R b KQ - 0 8",
+      "goal": "Black to move. Use your queen to fork and win the knight.",
+      "acceptable_moves_uci": ["a5d5"],
+      "solution_san": "Qxd5",
+      "hints": [
+        "Your queen on a5 and the white knight on d5 — one move wins the knight AND keeps attacking.",
+        "Take with the queen: d5 is defended only by pieces you also hit."
+      ],
+      "explanation": "Qxd5 grabs the knight; White cannot recapture without losing the recapturing piece to the fork. Queens fork too, not just knights!"
+    },
+    {
+      "id": "ch3",
+      "fen": "rnb1kb1r/pp2p2p/1n1q1pp1/6N1/3p4/1BP5/PP3PPP/RNBQK2R w KQkq - 0 10",
+      "goal": "White to move. Find the knight fork on the weakest square.",
+      "acceptable_moves_uci": ["g5f7"],
+      "solution_san": "Nf7",
+      "hints": [
+        "Which black pieces stand on the same knight-fork squares?",
+        "f7 touches both the queen on d6 and the rook on h8."
+      ],
+      "explanation": "Nf7 forks queen and rook. Black cannot save both — White wins material."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "4k3/8/8/8/1n6/8/8/R3K3 b - - 0 1",
+    "goal": "Black to move. Fork the king and the rook.",
+    "acceptable_moves_uci": ["b4c2"],
+    "solution_san": "Nc2+",
+    "hints": [
+      "Find the square that attacks the king and the rook at once.",
+      "c2 — check the king on e1 and hit the rook on a1."
+    ],
+    "explanation": "Nc2+ forks king and rook; after the king moves, Nxa1. You remembered the pattern from the other side of the board."
+  },
+  "apply": {
+    "id": "apply-fork-the-rook",
+    "title": "Apply: Fork and Win",
+    "fen": "r3k2r/8/8/1N6/8/8/5PP1/4K3 w - - 0 1",
+    "player_color": "white",
+    "goal": {
+      "type": "win_material",
+      "margin_pawns": 3,
+      "description": "Use a fork to win at least a rook's worth of material."
+    },
+    "max_plies": 8,
+    "opponent_elo": 400,
+    "opponent_style": "careless",
+    "pedagogical_goal": "Punish loose pieces with a fork: the opponent sometimes drops guard on two targets at once.",
+    "text": "The king and rook stand where a knight fork loves them. Win material — at least three pawns' worth."
+  }
+}

@@ -266,6 +266,7 @@ def register_openings_tools(mcp, games: dict, data_dir: Path, project_root: Path
         opening = None
         if eco:
             candidates = openings_db.get_opening_by_eco(eco)
+            candidates = [o for o in candidates if o.get("num_moves", 0) >= 2]
             if candidates:
                 # Filter out already studied
                 unstudied = [
@@ -284,7 +285,7 @@ def register_openings_tools(mcp, games: dict, data_dir: Path, project_root: Path
             # Get random opening with move constraints
             for _ in range(20):  # Try up to 20 times to find unstudied
                 candidate = openings_db.get_random_opening(
-                    max_moves=max_moves
+                    max_moves=max_moves, min_moves=2
                 )
                 if candidate and candidate["name"] not in openings_studied:
                     opening = candidate
@@ -293,7 +294,7 @@ def register_openings_tools(mcp, games: dict, data_dir: Path, project_root: Path
                 # Reset and try once more
                 openings_studied = []
                 opening = openings_db.get_random_opening(
-                    max_moves=max_moves
+                    max_moves=max_moves, min_moves=2
                 )
 
         if opening is None:

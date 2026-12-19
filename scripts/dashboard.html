@@ -1966,6 +1966,7 @@
     <button class="sidebar-toggle" id="sidebar-toggle" title="Toggle panels">▶ Panels</button>
     <button class="sidebar-toggle" id="focus-toggle" title="Focus mode: board + coach only">🎯 Focus</button>
     <button id="puzzle-mode-btn" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">Puzzles</button>
+    <button id="threat-drill-btn" title="Spot the Threat drill — click threatened squares for rapid-fire practice" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">&#128269; Spot Threat</button>
     <button id="board3d-toggle" title="Switch board view: 2D ⇄ 3D" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">&#9726; 3D</button>
     <button class="sidebar-toggle" id="settings-btn" title="Panel settings">&#9881; Settings</button>
   </div>
@@ -1995,6 +1996,17 @@
     <div class="history-indicator" id="history-indicator">
       Viewing historical position
       <button onclick="returnToLive()">Back to live</button>
+    </div>
+    <div id="threat-check-panel" style="display:none;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;">
+      <div style="font-size:0.9rem;font-weight:600;color:var(--accent);margin-bottom:6px;">&#128270; What does your opponent threaten?</div>
+      <div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:6px;" id="threat-check-prompt">Click a square, then press Check — or press "No threat".</div>
+      <div style="font-size:0.8rem;color:var(--accent);min-height:1.2em;margin-bottom:4px;" id="threat-check-squares"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <button id="threat-check-btn" disabled style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--accent);color:#fff;">Check</button>
+        <button id="threat-no-threat-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">No threat</button>
+        <button id="threat-check-skip-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text-dim);">Skip</button>
+      </div>
+      <div class="puzzle-feedback" id="threat-check-feedback"></div>
     </div>
     <div class="panel" style="border-left-color: var(--accent);">
       <h2>Your Move</h2>
@@ -2202,6 +2214,28 @@
       </div>
       <div class="puzzle-feedback" id="mistake-feedback"></div>
     </div>
+    <div class="panel" id="threat-drill-panel" style="border-left-color: var(--orange); display: none;">
+      <h2>&#128269; Spot the Threat</h2>
+      <div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:8px;line-height:1.4;" id="threat-drill-prompt">
+        Your opponent just moved. What does he threaten? Click the piece in danger or the attacking piece — then press Check (or "No threat").
+      </div>
+      <div style="font-size:0.8rem;color:var(--accent);min-height:1.2em;margin-bottom:4px;" id="threat-drill-squares"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button id="threat-drill-check-btn" disabled style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--accent);color:#fff;">Check</button>
+        <button id="threat-drill-no-threat-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">No threat</button>
+        <button id="threat-drill-next-btn" style="display:none;padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--blue);color:#fff;">Next &#9654;</button>
+        <button id="threat-drill-exit-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--red);">&#10006; Exit</button>
+      </div>
+      <div class="puzzle-info">
+        <span class="status-label">Streak:</span>
+        <span class="status-value" id="threat-drill-streak">0</span>
+        <span class="status-label">Spotted:</span>
+        <span class="status-value" id="threat-drill-score">0/0</span>
+        <span class="status-label">Best:</span>
+        <span class="status-value" id="threat-drill-best">--</span>
+      </div>
+      <div class="puzzle-feedback" id="threat-drill-feedback"></div>
+    </div>
     <div class="panel" data-panel-id="history" style="border-left-color: var(--orange);">
       <h2>Move History</h2>
       <div class="move-history" id="move-history"></div>
@@ -2295,6 +2329,10 @@
     <div class="settings-row">
       <span class="settings-label">Mistake Trainer<small>Train positions from your games</small></span>
       <label class="toggle-switch"><input type="checkbox" data-panel="mistakes" checked><span class="toggle-slider"></span></label>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">Threat Check (In-game)<small>Ask "what threatens?" before each move</small></span>
+      <label class="toggle-switch"><input type="checkbox" id="threat-check-toggle" checked><span class="toggle-slider"></span></label>
     </div>
     <div class="settings-row">
       <span class="settings-label">Learn<small>Curriculum, tactics, tips</small></span>
@@ -3218,6 +3256,14 @@
       pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
       onDragStart: function(source, piece, position, orientation) {
         if (chessGame.game_over()) return false;
+        if (learningMode) {
+          // Lesson positions may put either color on move; allow the side
+          // to move regardless of the player's game color.
+          if ((chessGame.turn() === 'w' && piece.search(/^b/) !== -1) ||
+              (chessGame.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
+          showLegalMoveDots(source);
+          return;
+        }
         if (chessGame.turn() !== playerColor[0]) return false;
         if ((chessGame.turn() === 'w' && piece.search(/^b/) !== -1) ||
             (chessGame.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
@@ -3235,6 +3281,12 @@
 
   function handleBoardMove(source, target) {
     clearLegalMoveDots();
+    // Block moves during threat drill or in-game threat check
+    if (typeof threatDrillMode !== 'undefined' && threatDrillMode) return 'snapback';
+    if (typeof threatCheckPending !== 'undefined' && threatCheckPending) {
+      setMoveStatus('Answer the threat question first (or press Skip)', 'hint');
+      return 'snapback';
+    }
     const move = chessGame.move({
       from: source,
       to: target,
@@ -3244,6 +3296,15 @@
 
     // Trigger capture animation
     if (move.captured) Animations.captureEffect(target, move.captured);
+
+    // Daily learning mission / apply mini-game: server judges the move
+    if (learningMode) {
+      if (learningApplyGame) learningApplyMove(move);
+      else learningHandleMove(move);
+      chessGame.undo();
+      board.position(chessGame.fen(), false);
+      return 'snapback';
+    }
 
     // Check if in puzzle mode
     if (puzzleMode) {
@@ -3290,6 +3351,15 @@
   // second click on a target square plays the move via the shared routing above.
   function handle3DClick(sq) {
     if (!boardMode3D || !board) return;
+    // In threat drill or in-game check mode, treat 3D clicks as square selection
+    if (typeof threatDrillMode !== 'undefined' && threatDrillMode) {
+      handleDrillSquareClick(sq);
+      return;
+    }
+    if (typeof threatCheckPending !== 'undefined' && threatCheckPending) {
+      handleInGameSquareClick(sq);
+      return;
+    }
     if (sel3DSquare) {
       var from = sel3DSquare;
       sel3DSquare = null;
@@ -3299,9 +3369,9 @@
       return;
     }
     if (!chessGame || chessGame.game_over()) return;
-    if (chessGame.turn() !== playerColor[0]) return;
+    if (!learningMode && chessGame.turn() !== playerColor[0]) return;
     var piece = chessGame.get(sq);
-    if (!piece || piece.color !== playerColor[0]) return;
+    if (!piece || piece.color !== chessGame.turn()) return;
     sel3DSquare = sq;
     board.setSelected(sq);
     var targets = {};
@@ -3397,6 +3467,7 @@
     window.addEventListener('resize', () => board.resize());
     gameActive = true;
     Animations.init();
+    initThreatModule();
 
     // 3D board toggle (header button is static — wire once)
     var b3btn = document.getElementById('board3d-toggle');
@@ -3522,7 +3593,7 @@
 
     // Show legal move dots on piece hover (before drag starts)
     $('#board').on('mouseover', '[class*="square-"]', function() {
-      if (chessGame.game_over() || puzzleMode || trainerMode) return;
+      if (chessGame.game_over() || puzzleMode || trainerMode || learningMode) return;
       if (chessGame.turn() !== playerColor[0]) return;
       var cls = $(this).attr('class') || '';
       var match = cls.match(/square-([a-h][1-8])/);
@@ -3763,6 +3834,15 @@
     }
     input.value = '';
 
+    // Daily learning mission / apply mini-game: route typed moves too
+    if (learningMode) {
+      if (learningApplyGame) learningApplyMove(move);
+      else learningHandleMove(move);
+      chessGame.undo();
+      board.position(chessGame.fen(), false);
+      return;
+    }
+
     // Check if in puzzle mode
     if (puzzleMode) {
       checkPuzzleAnswer(move.san);
@@ -3997,6 +4077,7 @@
 
   // === MISTAKE TRAINER ===
   let trainerMode = false;
+  let learningMode = false;   // daily guided mission owns the board
   let mistakeCards = [];
   let mistakeIndex = 0;
   let mistakeSolved = 0;
@@ -4547,6 +4628,951 @@
     var el = document.getElementById('mistake-score');
     if (el) el.textContent = mistakeSolved + '/' + mistakeAttempts;
   }
+
+  // ================================================================
+  //  THREAT DRILL & IN-GAME THREAT CHECK
+  // ================================================================
+
+  var threatDrillMode = false;
+  var currentDrillItem = null;        // drill item from /api/threats/drill
+  var drillSelectedSquares = [];      // squares clicked in current drill question
+  var drillStreak = 0;
+  var drillSpotted = 0;
+  var drillTotal = 0;
+  var drillBestStreak = 0;
+  var seenDrillIds = [];
+
+  var threatCheckEnabled = (function () {
+    try { return localStorage.getItem('chess_threat_check_enabled') !== 'false'; } catch (e) { return true; }
+  })();
+  var threatCheckPending = false;     // blocks player moves during in-game check
+  var lastThreatCheckFen = null;      // FEN we already asked about (prevent double-fire)
+
+  // --- Overlay click capture (2D board) ---
+
+  function setupDrillClickOverlay() {
+    var boardEl = document.getElementById('board');
+    if (!boardEl) return;
+    boardEl.style.position = 'relative';
+    var overlay = document.getElementById('threat-drill-click-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'threat-drill-click-overlay';
+      overlay.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:5;cursor:crosshair;display:none;';
+      boardEl.appendChild(overlay);
+    }
+    overlay.onclick = function (e) {
+      var rect = boardEl.getBoundingClientRect();
+      var x = e.clientX - rect.left;
+      var y = e.clientY - rect.top;
+      var sqSize = boardEl.offsetWidth / 8;
+      var fileIdx = Math.max(0, Math.min(7, Math.floor(x / sqSize)));
+      var rankIdx = Math.max(0, Math.min(7, Math.floor(y / sqSize)));
+      var files = 'abcdefgh';
+      var orientation = (board && typeof board.orientation === 'function') ? board.orientation() : 'white';
+      var sq = orientation === 'black'
+        ? files[7 - fileIdx] + (rankIdx + 1)
+        : files[fileIdx] + (8 - rankIdx);
+      if (threatDrillMode) handleDrillSquareClick(sq);
+      else if (threatCheckPending) handleInGameSquareClick(sq);
+    };
+  }
+
+  function showDrillClickOverlay() {
+    setupDrillClickOverlay();
+    var overlay = document.getElementById('threat-drill-click-overlay');
+    if (overlay) overlay.style.display = 'block';
+  }
+
+  function hideDrillClickOverlay() {
+    var overlay = document.getElementById('threat-drill-click-overlay');
+    if (overlay) overlay.style.display = 'none';
+  }
+
+  // --- Square highlights ---
+
+  function highlightDrillSquares(squares, color) {
+    clearDrillHighlights();
+    var boardEl = document.getElementById('board');
+    if (!boardEl || !squares || !squares.length) return;
+    var sqSize = boardEl.offsetWidth / 8;
+    var fileMap = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7 };
+    var orientation = (board && typeof board.orientation === 'function') ? board.orientation() : 'white';
+    squares.forEach(function (sq) {
+      if (!sq || sq.length < 2) return;
+      var fi = fileMap[sq[0]];
+      var rn = parseInt(sq[1]);
+      if (fi === undefined || isNaN(rn)) return;
+      var col = orientation === 'black' ? 7 - fi : fi;
+      var row = orientation === 'black' ? rn - 1 : 8 - rn;
+      var div = document.createElement('div');
+      div.className = 'drill-sq-highlight';
+      div.style.cssText = 'position:absolute;width:' + sqSize + 'px;height:' + sqSize + 'px;' +
+        'left:' + (col * sqSize) + 'px;top:' + (row * sqSize) + 'px;' +
+        'pointer-events:none;opacity:0.5;border:3px solid ' + (color || '#f9a825') +
+        ';box-sizing:border-box;z-index:4;background:' + (color || '#f9a825') + '33;';
+      boardEl.style.position = 'relative';
+      boardEl.appendChild(div);
+    });
+  }
+
+  function clearDrillHighlights() {
+    document.querySelectorAll('.drill-sq-highlight').forEach(function (el) { el.remove(); });
+  }
+
+  // --- Drill mode ---
+
+  function toggleThreatDrillMode() {
+    if (threatDrillMode) {
+      exitThreatDrill();
+    } else {
+      startThreatDrill();
+    }
+  }
+
+  function startThreatDrill() {
+    threatDrillMode = true;
+    var panel = document.getElementById('threat-drill-panel');
+    var btn = document.getElementById('threat-drill-btn');
+    if (panel) {
+      // Put the drill at the top of the side panels so the prompt and the
+      // board are visible together, and bring the board into view.
+      if (panel.parentElement && panel.parentElement.firstElementChild !== panel) {
+        panel.parentElement.prepend(panel);
+      }
+      panel.style.display = 'block';
+      var boardEl = document.getElementById('board');
+      if (boardEl) boardEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    if (btn) { btn.style.background = 'var(--orange)'; btn.style.color = '#000'; }
+    // Deactivate competing modes
+    if (puzzleMode) togglePuzzleMode();
+    if (trainerMode) exitMistakeTraining();
+    seenDrillIds = [];
+    drillStreak = 0; drillSpotted = 0; drillTotal = 0;
+    updateDrillStats();
+    loadNextDrill();
+  }
+
+  function exitThreatDrill() {
+    threatDrillMode = false;
+    var panel = document.getElementById('threat-drill-panel');
+    var btn = document.getElementById('threat-drill-btn');
+    if (panel) panel.style.display = 'none';
+    if (btn) { btn.style.background = 'var(--surface2)'; btn.style.color = 'var(--text)'; }
+    hideDrillClickOverlay();
+    clearDrillHighlights();
+    clearArrows();
+    // Restore live game state
+    fetch('/api/game').then(function (r) { return r.json(); }).then(function (state) {
+      if (state && state.fen) {
+        board.position(state.fen, false);
+        try { chessGame.load(state.fen); } catch (e) {}
+        lastFen = state.fen;
+        applyHighlights(state);
+      }
+    }).catch(function () { lastFen = null; poll(); });
+  }
+
+  async function loadNextDrill() {
+    var feedback = document.getElementById('threat-drill-feedback');
+    var nextBtn = document.getElementById('threat-drill-next-btn');
+    if (feedback) feedback.textContent = '';
+    if (nextBtn) nextBtn.style.display = 'none';
+
+    var excludeParam = seenDrillIds.length ? '?exclude=' + seenDrillIds.join(',') : '';
+    try {
+      var resp = await fetch('/api/threats/drill' + excludeParam);
+      if (!resp.ok) { showDrillFeedback('No drill positions available.', 'hint'); return; }
+      currentDrillItem = await resp.json();
+    } catch (e) { showDrillFeedback('Could not load drill.', 'hint'); return; }
+
+    if (!currentDrillItem || !currentDrillItem.fen) {
+      showDrillFeedback('No drill data received.', 'hint'); return;
+    }
+
+    drillSelectedSquares = [];
+    updateDrillSquaresDisplay();
+
+    board.position(currentDrillItem.fen, false);
+    try { chessGame.load(currentDrillItem.fen); } catch (e) {}
+    clearArrows();
+    clearDrillHighlights();
+
+    var sideToMove = currentDrillItem.fen.split(' ')[1] === 'b' ? 'black' : 'white';
+    if (board && typeof board.orientation === 'function' && board.orientation() !== sideToMove) {
+      board.orientation(sideToMove);
+    }
+
+    showDrillClickOverlay();
+
+    var checkBtn = document.getElementById('threat-drill-check-btn');
+    var ntBtn = document.getElementById('threat-drill-no-threat-btn');
+    if (checkBtn) checkBtn.disabled = true;
+    if (ntBtn) ntBtn.disabled = false;
+
+    var prompt = document.getElementById('threat-drill-prompt');
+    if (prompt) prompt.textContent = 'Your opponent just moved. What does he threaten? Click a square — or press "No threat".';
+  }
+
+  function handleDrillSquareClick(sq) {
+    if (!threatDrillMode || !currentDrillItem) return;
+    if (drillSelectedSquares.includes(sq)) {
+      drillSelectedSquares = drillSelectedSquares.filter(function (s) { return s !== sq; });
+    } else {
+      drillSelectedSquares.push(sq);
+    }
+    updateDrillSquaresDisplay();
+    highlightDrillSquares(drillSelectedSquares);
+    var checkBtn = document.getElementById('threat-drill-check-btn');
+    if (checkBtn) checkBtn.disabled = drillSelectedSquares.length === 0;
+  }
+
+  function updateDrillSquaresDisplay() {
+    var el = document.getElementById('threat-drill-squares');
+    if (!el) return;
+    el.textContent = drillSelectedSquares.length ? 'Selected: ' + drillSelectedSquares.join(', ') : '';
+  }
+
+  async function checkDrillAnswer(noThreat) {
+    if (!currentDrillItem) return;
+    var checkBtn = document.getElementById('threat-drill-check-btn');
+    var ntBtn = document.getElementById('threat-drill-no-threat-btn');
+    if (checkBtn) checkBtn.disabled = true;
+    if (ntBtn) ntBtn.disabled = true;
+    hideDrillClickOverlay();
+
+    var payload = {
+      fen: currentDrillItem.fen,
+      squares: noThreat ? [] : drillSelectedSquares,
+      no_threat: noThreat,
+      drill_id: currentDrillItem.id,
+    };
+    try {
+      var resp = await fetch('/api/threats/check', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      var data = await resp.json();
+      var correct = data.correct;
+      var threat = data.threat || {};
+
+      drillTotal++;
+      if (correct) { drillSpotted++; drillStreak++; if (drillStreak > drillBestStreak) drillBestStreak = drillStreak; }
+      else { drillStreak = 0; }
+      updateDrillStats();
+
+      // Draw threat arrow
+      if (threat.has_threat && threat.threat_moves_uci && threat.threat_moves_uci[0]) {
+        var uci = threat.threat_moves_uci[0];
+        clearArrows();
+        drawArrow(uci.substring(0, 2), uci.substring(2, 4), '#e5484d');
+      }
+      if (threat.target_squares && threat.target_squares.length) {
+        highlightDrillSquares(threat.target_squares, '#e5484d');
+      }
+
+      showDrillFeedback(
+        (correct ? '&#10004; ' : '&#10008; ') + esc(data.explanation || (correct ? 'Correct!' : 'Incorrect.')),
+        correct ? 'correct' : 'incorrect'
+      );
+
+      fetch('/api/threats/result', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'drill', correct: correct, drill_id: currentDrillItem.id, fen: currentDrillItem.fen }),
+      }).then(function (r) { return r.json(); }).then(function (stats) {
+        // Update best streak from server stats
+        var best = document.getElementById('threat-drill-best');
+        if (best && stats && stats.best_streak !== undefined) best.textContent = stats.best_streak;
+      }).catch(function () {});
+
+      if (currentDrillItem.id) {
+        seenDrillIds.push(currentDrillItem.id);
+        if (seenDrillIds.length > 50) seenDrillIds = seenDrillIds.slice(-50);
+      }
+
+      var nextBtn = document.getElementById('threat-drill-next-btn');
+      if (nextBtn) nextBtn.style.display = '';
+      if (ntBtn) ntBtn.disabled = false;
+    } catch (e) {
+      showDrillFeedback('Error checking answer.', 'hint');
+      if (checkBtn) checkBtn.disabled = false;
+      if (ntBtn) ntBtn.disabled = false;
+      showDrillClickOverlay();
+    }
+  }
+
+  function showDrillFeedback(msg, type) {
+    var el = document.getElementById('threat-drill-feedback');
+    if (!el) return;
+    el.innerHTML = msg;
+    el.className = 'puzzle-feedback' + (type ? ' ' + type : '');
+  }
+
+  function updateDrillStats() {
+    var streakEl = document.getElementById('threat-drill-streak');
+    var scoreEl = document.getElementById('threat-drill-score');
+    if (streakEl) streakEl.textContent = drillStreak;
+    if (scoreEl) scoreEl.textContent = drillSpotted + '/' + drillTotal;
+  }
+
+  // --- In-game threat check ---
+
+  var igThreatSquares = [];
+
+  function isThreatCheckActive() {
+    return threatCheckEnabled && typeof gameActive !== 'undefined' && gameActive &&
+      !puzzleMode && !trainerMode && !learningMode && !threatDrillMode;
+  }
+
+  async function triggerInGameThreatCheckIfNeeded(fen) {
+    if (!isThreatCheckActive()) return;
+    if (lastThreatCheckFen === fen) return;
+    // Block moves while the threat analysis is in flight, so the player
+    // cannot move before the prompt appears.
+    threatCheckPending = true;
+
+    try {
+      var resp = await fetch('/api/threats/analyze', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fen: fen }),
+      });
+      var threat = await resp.json();
+      var shouldAsk = threat.has_threat || Math.random() < 0.25;
+      if (shouldAsk) {
+        triggerInGameThreatCheck(fen);
+      } else {
+        lastThreatCheckFen = fen;  // mark seen without asking
+        threatCheckPending = false;
+      }
+    } catch (e) { threatCheckPending = false; /* non-fatal */ }
+  }
+
+  function triggerInGameThreatCheck(fen) {
+    lastThreatCheckFen = fen;
+    threatCheckPending = true;
+    igThreatSquares = [];
+
+    var panel = document.getElementById('threat-check-panel');
+    var feedback = document.getElementById('threat-check-feedback');
+    var squaresEl = document.getElementById('threat-check-squares');
+    var checkBtn = document.getElementById('threat-check-btn');
+    var ntBtn = document.getElementById('threat-no-threat-btn');
+
+    if (panel) panel.style.display = 'block';
+    if (feedback) { feedback.textContent = ''; feedback.className = 'puzzle-feedback'; }
+    if (squaresEl) squaresEl.textContent = '';
+    if (checkBtn) checkBtn.disabled = true;
+    if (ntBtn) ntBtn.disabled = false;
+
+    showDrillClickOverlay();
+  }
+
+  function handleInGameSquareClick(sq) {
+    if (!threatCheckPending) return;
+    if (igThreatSquares.includes(sq)) {
+      igThreatSquares = igThreatSquares.filter(function (s) { return s !== sq; });
+    } else {
+      igThreatSquares.push(sq);
+    }
+    var squaresEl = document.getElementById('threat-check-squares');
+    if (squaresEl) squaresEl.textContent = igThreatSquares.length ? 'Selected: ' + igThreatSquares.join(', ') : '';
+    highlightDrillSquares(igThreatSquares);
+    var checkBtn = document.getElementById('threat-check-btn');
+    if (checkBtn) checkBtn.disabled = igThreatSquares.length === 0;
+  }
+
+  async function submitInGameThreatCheck(noThreat) {
+    if (!threatCheckPending) return;
+    var checkFen = lastThreatCheckFen;
+    threatCheckPending = false;
+    hideDrillClickOverlay();
+    clearDrillHighlights();
+
+    var checkBtn = document.getElementById('threat-check-btn');
+    var ntBtn = document.getElementById('threat-no-threat-btn');
+    var skipBtn = document.getElementById('threat-check-skip-btn');
+    var feedback = document.getElementById('threat-check-feedback');
+    if (checkBtn) checkBtn.disabled = true;
+    if (ntBtn) ntBtn.disabled = true;
+    if (skipBtn) skipBtn.disabled = true;
+    if (feedback) feedback.innerHTML = '<span style="opacity:0.6;">Checking...</span>';
+
+    try {
+      var resp = await fetch('/api/threats/check', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fen: checkFen, squares: noThreat ? [] : igThreatSquares, no_threat: noThreat }),
+      });
+      var data = await resp.json();
+      var correct = data.correct;
+      var threat = data.threat || {};
+
+      if (threat.has_threat && threat.threat_moves_uci && threat.threat_moves_uci[0]) {
+        var uci = threat.threat_moves_uci[0];
+        clearArrows();
+        drawArrow(uci.substring(0, 2), uci.substring(2, 4), '#e5484d');
+      }
+      if (threat.target_squares && threat.target_squares.length) {
+        highlightDrillSquares(threat.target_squares, '#e5484d');
+      }
+
+      if (feedback) {
+        feedback.innerHTML = (correct ? '&#10004; ' : '&#10008; ') + esc(data.explanation || (correct ? 'Correct!' : 'Incorrect.'));
+        feedback.className = 'puzzle-feedback ' + (correct ? 'correct' : 'incorrect');
+      }
+
+      fetch('/api/threats/result', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'game', correct: correct, fen: checkFen }),
+      }).catch(function () {});
+
+      // Unblock moves after 2.5s
+      setTimeout(function () {
+        var panel = document.getElementById('threat-check-panel');
+        if (panel) panel.style.display = 'none';
+        clearDrillHighlights();
+        clearArrows();
+        if (ntBtn) ntBtn.disabled = false;
+        if (skipBtn) skipBtn.disabled = false;
+      }, 2500);
+    } catch (e) {
+      if (feedback) feedback.textContent = 'Error — moves unblocked.';
+      setTimeout(function () {
+        var panel = document.getElementById('threat-check-panel');
+        if (panel) panel.style.display = 'none';
+        if (ntBtn) ntBtn.disabled = false;
+        if (skipBtn) skipBtn.disabled = false;
+      }, 800);
+    }
+  }
+
+  function skipInGameThreatCheck() {
+    threatCheckPending = false;
+    hideDrillClickOverlay();
+    clearDrillHighlights();
+    var panel = document.getElementById('threat-check-panel');
+    if (panel) panel.style.display = 'none';
+  }
+
+  function initThreatModule() {
+    // Drill mode button
+    var drillBtn = document.getElementById('threat-drill-btn');
+    if (drillBtn) drillBtn.addEventListener('click', toggleThreatDrillMode);
+
+    // Drill panel buttons
+    var checkBtn = document.getElementById('threat-drill-check-btn');
+    if (checkBtn) checkBtn.addEventListener('click', function () { checkDrillAnswer(false); });
+    var ntBtn = document.getElementById('threat-drill-no-threat-btn');
+    if (ntBtn) ntBtn.addEventListener('click', function () { checkDrillAnswer(true); });
+    var nextBtn = document.getElementById('threat-drill-next-btn');
+    if (nextBtn) nextBtn.addEventListener('click', function () {
+      clearDrillHighlights(); clearArrows();
+      var cb = document.getElementById('threat-drill-check-btn'); if (cb) cb.disabled = true;
+      var nb = document.getElementById('threat-drill-no-threat-btn'); if (nb) nb.disabled = false;
+      loadNextDrill();
+    });
+    var exitBtn = document.getElementById('threat-drill-exit-btn');
+    if (exitBtn) exitBtn.addEventListener('click', exitThreatDrill);
+
+    // In-game check panel buttons
+    var igCheckBtn = document.getElementById('threat-check-btn');
+    if (igCheckBtn) igCheckBtn.addEventListener('click', function () { submitInGameThreatCheck(false); });
+    var igNtBtn = document.getElementById('threat-no-threat-btn');
+    if (igNtBtn) igNtBtn.addEventListener('click', function () { submitInGameThreatCheck(true); });
+    var skipBtn = document.getElementById('threat-check-skip-btn');
+    if (skipBtn) skipBtn.addEventListener('click', skipInGameThreatCheck);
+
+    // Settings toggle
+    var toggle = document.getElementById('threat-check-toggle');
+    if (toggle) {
+      toggle.checked = threatCheckEnabled;
+      toggle.addEventListener('change', function () {
+        threatCheckEnabled = toggle.checked;
+        try { localStorage.setItem('chess_threat_check_enabled', threatCheckEnabled ? 'true' : 'false'); } catch (e) {}
+        if (!threatCheckEnabled) skipInGameThreatCheck();
+      });
+    }
+
+    // Load server best-streak into drill stats display
+    fetch('/api/threats/stats').then(function (r) { return r.json(); }).then(function (stats) {
+      var best = document.getElementById('threat-drill-best');
+      if (best && stats && stats.best_streak !== undefined) {
+        best.textContent = stats.best_streak;
+        drillBestStreak = stats.best_streak || 0;
+      }
+    }).catch(function () {});
+  }
+
+  // === DAILY LEARNING MISSION (guided session) ===
+  // Server-driven: GET /api/learning/today | POST start/action | GET session.
+  // The board routing above feeds moves here; answers never reach the
+  // browser, the server judges each move.
+
+  var learningSession = null;      // current sanitized session view
+  var learningActionSeq = 0;
+  var learningLastMoveUci = null;  // last move the student tried (for 'why')
+
+  function learningGenActionId() {
+    learningActionSeq++;
+    return 'ui-' + Date.now().toString(36) + '-' + learningActionSeq + '-' +
+      Math.random().toString(36).slice(2, 8);
+  }
+
+  async function learningFetch(path, opts) {
+    var resp = await fetch(path, opts);
+    return resp.json();
+  }
+
+  function learningPost(path, payload) {
+    return learningFetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async function learningInit() {
+    // Mission card in the focus widget area (works before any game starts)
+    try {
+      var today = await learningFetch('/api/learning/today');
+      learningRenderMissionCard(today);
+    } catch (e) { /* server absent — card simply not shown */ }
+  }
+
+  function learningMissionReasonText(rec) {
+    if (!rec) return '';
+    switch (rec.reason) {
+      case 'mistake-repeat': return 'From your recent games: repeated ' + rec.theme + ' mistakes';
+      case 'weak-skill': return 'Practice makes ' + rec.theme + ' stick';
+      case 'curriculum-next': return 'The next step in your curriculum path';
+      default: return 'A great first skill: spotting free material';
+    }
+  }
+
+  function learningRenderMissionCard(today) {
+    var host = document.querySelector('.board-col') || document.getElementById('main-content');
+    if (!host) return;
+    var old = document.getElementById('mission-card');
+    if (old) old.remove();
+
+    var active = today && today.active;
+    var rec = active || (today && today.recommendation);
+    if (!rec) return;
+
+    var due = (today.reminder && today.reminder.due_cards) || 0;
+    var btnLabel = active ? (active.current_step > 0 ? 'Resume mission' : 'Continue mission') : 'Start mission';
+    var steps = active ? (active.current_step + ' / ' + active.task_ids.length) : ('~' + (rec.estimated_minutes || 10) + ' min');
+
+    var card = document.createElement('div');
+    card.id = 'mission-card';
+    card.className = 'focus-widget';
+    card.style.marginBottom = '10px';
+    card.innerHTML =
+      '<div class="focus-widget-icon">\u{1F4DA}</div>' +
+      '<div class="focus-widget-body">' +
+        '<div class="focus-widget-title">Today\'s Mission: ' + esc(rec.title || rec.theme) + '</div>' +
+        '<div class="focus-widget-items">' +
+          '<div class="focus-item">' + esc(learningMissionReasonText(rec)) + '</div>' +
+          '<div class="focus-item">' + (active ? 'Progress: ' + steps : 'Duration: ' + steps) +
+            (due > 0 ? ' · ' + due + ' review card' + (due > 1 ? 's' : '') + ' waiting' : '') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<button class="mission-start-btn" style="background: var(--accent); color: #fff; border: none; border-radius: 4px; padding: 6px 14px; cursor: pointer; font-size: 0.85rem; margin-left: 10px;">' + btnLabel + '</button>';
+    host.insertBefore(card, host.firstChild);
+    card.querySelector('.mission-start-btn').addEventListener('click', learningStart);
+  }
+
+  async function learningStart() {
+    if (puzzleMode || trainerMode) {
+      setMoveStatus('Finish or exit the current practice mode first, then start the mission.', 'error');
+      return;
+    }
+    try {
+      var view = await learningPost('/api/learning/start', {});
+      if (!view || view.status === 'error') {
+        setMoveStatus(view && view.error ? 'Mission error: ' + view.error : 'Mission unavailable', 'error');
+        return;
+      }
+      learningSession = view;
+      learningEnterBoard();
+      learningRender();
+    } catch (e) {
+      setMoveStatus('Could not start mission (server offline?)', 'error');
+    }
+  }
+
+  function learningEnsureModal() {
+    var modal = document.getElementById('learning-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'learning-modal';
+    modal.style.cssText = 'position:fixed; bottom:16px; right:16px; z-index:1200; max-width:340px; background:var(--surface); color:var(--text); border:1px solid var(--surface2); border-radius:10px; padding:14px; box-shadow:0 8px 30px rgba(0,0,0,0.35); font-size:0.9rem;';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-label', 'Daily learning mission');
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function learningEnterBoard() {
+    learningMode = true;
+    var task = learningSession && learningSession.current_task;
+    if (!task) return;
+    board.position(task.fen, false);
+    try { chessGame.load(task.fen); } catch (e) {}
+    lastFen = task.fen;
+    clearArrows();
+    clearLegalMoveDots();
+  }
+
+  function learningRender() {
+    var modal = learningEnsureModal();
+    var s = learningSession;
+    if (!s) { modal.style.display = 'none'; return; }
+    modal.style.display = '';
+
+    if (s.status === 'completed') {
+      var sum = s.summary || {};
+      modal.innerHTML =
+        '<div style="font-weight:700; margin-bottom:6px;">\u{1F3C6} Mission complete!</div>' +
+        '<div style="margin-bottom:6px;">' + esc(sum.text || '') + '</div>' +
+        '<div style="margin-bottom:6px; color:var(--text-dim);">' + esc(sum.recommendation || '') + '</div>' +
+        '<div id="learning-progress-line" style="margin-bottom:6px; font-size:0.8rem; color:var(--text-dim);"></div>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+          '<button id="learning-apply" style="background:var(--surface2);color:var(--text);border:1px solid var(--surface2);border-radius:4px;padding:6px 14px;cursor:pointer;">⚔️ Apply it in a mini-game</button>' +
+          '<button id="learning-close" class="mission-start-btn" style="background:var(--accent);color:#fff;border:none;border-radius:4px;padding:6px 14px;cursor:pointer;">Done</button>' +
+        '</div>';
+      modal.querySelector('#learning-close').addEventListener('click', learningExit);
+      modal.querySelector('#learning-apply').addEventListener('click', function () {
+        learningStartApply(s.lesson_id);
+      });
+      learningRenderProgressLine(s.theme);
+      try { playSound('victory'); } catch (e) {}
+      if (window._learningMissionCardTimer) clearTimeout(window._learningMissionCardTimer);
+      window._learningMissionCardTimer = setTimeout(learningInit, 800);
+      return;
+    }
+
+    var task = s.current_task;
+    if (!task) { learningExit(); return; }
+    var progress = s.progress || { step: 0, total: 1 };
+    var isDemo = task.id === 'demo';
+    var mover = task.fen.split(' ')[1] === 'b' ? 'Black' : 'White';
+
+    modal.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+        '<strong style="font-size:0.95rem;">' + esc(s.title || 'Mission') + '</strong>' +
+        '<button id="learning-exit" title="Pause and exit (progress is saved)" style="background:transparent;border:none;color:var(--text-dim);cursor:pointer;font-size:1rem;">&times;</button>' +
+      '</div>' +
+      '<div style="font-size:0.78rem; color:var(--text-dim); margin-bottom:8px;">Step ' + (progress.step + 1) + ' of ' + progress.total +
+        ' · ' + (task.source === 'personal' ? 'Your own game' : (isDemo ? 'Demo' : 'Challenge')) + ' · ' + mover + ' to move</div>' +
+      '<div style="margin-bottom:8px;"><b>Goal:</b> ' + esc(task.goal || '') + '</div>' +
+      (task.text ? '<div style="margin-bottom:8px; color:var(--text-dim);">' + esc(task.text) + '</div>' : '') +
+      '<div id="learning-feedback" class="puzzle-feedback" aria-live="polite" style="min-height:1.2em; margin-bottom:8px;"></div>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+        '<button id="learning-hint" style="background:var(--surface2);color:var(--text);border:1px solid var(--surface2);border-radius:4px;padding:6px 12px;cursor:pointer;">\u{1F4A1} Hint</button>' +
+        '<button id="learning-why" title="Show why your move doesn\'t work (engine-verified)" style="display:none;background:var(--surface2);color:var(--text);border:1px solid var(--surface2);border-radius:4px;padding:6px 12px;cursor:pointer;">\u{1F50D} Why not?</button>' +
+        '<button id="learning-skip" style="background:var(--surface2);color:var(--text);border:1px solid var(--surface2);border-radius:4px;padding:6px 12px;cursor:pointer;">Skip</button>' +
+        '<button id="learning-reveal" style="background:transparent;color:var(--text-dim);border:1px solid var(--surface2);border-radius:4px;padding:6px 12px;cursor:pointer;">Show answer</button>' +
+      '</div>';
+    modal.querySelector('#learning-exit').addEventListener('click', learningExit);
+    modal.querySelector('#learning-hint').addEventListener('click', function () { learningAction('hint'); });
+    modal.querySelector('#learning-skip').addEventListener('click', function () { learningAction('skip'); });
+    modal.querySelector('#learning-reveal').addEventListener('click', function () { learningAction('reveal'); });
+    var whyBtn = modal.querySelector('#learning-why');
+    if (whyBtn) whyBtn.addEventListener('click', function () { learningAction('why', { move_uci: learningLastMoveUci }); });
+    learningEnterBoard();
+  }
+
+  function learningFeedback(html, cls) {
+    var el = document.getElementById('learning-feedback');
+    if (!el) return;
+    el.innerHTML = html;
+    el.className = 'puzzle-feedback ' + (cls || '');
+  }
+
+  function learningSetWhyVisible(visible) {
+    var btn = document.getElementById('learning-why');
+    if (btn) btn.style.display = visible ? '' : 'none';
+  }
+
+  // Briefly show the engine's punishment of a wrong move, then restore
+  // the start position for a new attempt (plan: "Pokaži zašto").
+  function learningShowWhy(fb) {
+    var s = learningSession;
+    if (!s || !s.current_task || !fb || !fb.reply_san || !fb.restore_fen) return;
+    try {
+      chessGame.load(fb.restore_fen);
+      chessGame.move(fb.student_move_san || { from: 'a2', to: 'a3' });
+      var reply = chessGame.move(fb.reply_san);
+      board.position(chessGame.fen(), false);
+      if (reply && reply.from && reply.to) drawArrow(reply.from, reply.to, '#e5484d');
+    } catch (e) { /* fall through to text-only explanation */ }
+    learningFeedback('\u{1F50D} ' + esc(fb.text || 'The opponent has a strong answer.'), 'hint');
+    setTimeout(function () {
+      board.position(fb.restore_fen, false);
+      try { chessGame.load(fb.restore_fen); } catch (e) {}
+      lastFen = fb.restore_fen;
+      clearArrows();
+    }, 1600);
+  }
+
+  async function learningAction(type, extra) {
+    var s = learningSession;
+    if (!s || s.status !== 'active' || !s.current_task) return;
+    var payload = Object.assign({
+      action_id: learningGenActionId(),
+      type: type,
+      session_id: s.id,
+      task_id: s.current_task.id,
+      expected_step: s.current_step
+    }, extra || {});
+    try {
+      var result = await learningPost('/api/learning/action', payload);
+      learningApplySessionResult(result);
+    } catch (e) {
+      learningFeedback('Connection problem — your progress is saved. Try again.', 'incorrect');
+    }
+  }
+
+  function learningHandleMove(chessMove) {
+    if (!chessMove) return;
+    learningLastMoveUci = chessMove.from + chessMove.to + (chessMove.promotion || '');
+    learningAction('move', {
+      move_uci: learningLastMoveUci,
+      san: chessMove.san
+    });
+  }
+
+  function learningApplySessionResult(result) {
+    if (!result || result.status === 'error') {
+      learningFeedback(esc((result && result.error) || 'Something went wrong'), 'incorrect');
+      return;
+    }
+    if (result.session) learningSession = result.session;
+    var fb = result.feedback || {};
+    switch (result.status) {
+      case 'correct':
+        learningSetWhyVisible(false);
+        learningFeedback('✅ ' + (fb.message || 'Correct!'), 'correct');
+        try { playSound('move'); } catch (e) {}
+        if (learningSession && learningSession.status === 'active' && learningSession.current_task) {
+          setTimeout(learningRender, 900);
+        } else {
+          setTimeout(learningRender, 600);
+        }
+        break;
+      case 'incorrect':
+        learningSetWhyVisible(true);
+        learningFeedback('❌ ' + (fb.message || 'Not the move — try again.'), 'incorrect');
+        try { playSound('blunder'); } catch (e) {}
+        break;
+      case 'unverified':
+        learningSetWhyVisible(false);
+        learningFeedback('❓ ' + esc(fb.message || 'Could not verify that move — try the move the goal asks for.'), 'hint');
+        break;
+      case 'why':
+        learningShowWhy(fb);
+        break;
+      case 'unavailable':
+        learningSetWhyVisible(false);
+        learningFeedback(esc(fb.message || 'Engine not available for that check.'), 'hint');
+        break;
+      case 'illegal':
+        learningFeedback('That move isn\'t legal here.', 'incorrect');
+        break;
+      case 'hint':
+        learningFeedback('\u{1F4A1} ' + esc(fb.text || ''), 'hint');
+        break;
+      case 'revealed':
+        learningSetWhyVisible(false);
+        learningFeedback('\u{1F440} ' + esc(fb.message || ''), 'hint');
+        setTimeout(learningRender, 1100);
+        break;
+      case 'skipped':
+        learningSetWhyVisible(false);
+        learningFeedback('Skipped — it will come back in review.', 'hint');
+        setTimeout(learningRender, 700);
+        break;
+      case 'stale':
+      case 'replayed':
+        // Late duplicate in another tab: just resync the view
+        learningRender();
+        break;
+      default:
+        learningRender();
+    }
+  }
+
+  // === APPLY MINI-GAME (skill practice against the engine) ===
+  // Isolated from the live game: no /api/move, no current_game.json writes.
+
+  var learningApplyGame = null;
+
+  async function learningRenderProgressLine(theme) {
+    var el = document.getElementById('learning-progress-line');
+    if (!el) return;
+    try {
+      var p = await learningFetch('/api/learning/progress');
+      var skill = (p.skills || {})[theme];
+      var won = (p.mini_games || []).filter(function (m) { return m.status === 'won'; }).length;
+      var text = [];
+      if (skill) text.push('Skill "' + theme + '": ' + skill.first_try_correct + '/' + skill.positions_seen + ' own solves (' + skill.status + ')');
+      text.push('Mini-games won: ' + won);
+      try {
+        var w = await learningFetch('/api/learning/weekly');
+        if (w && (w.retained.length || w.learning.length || w.due_reviews)) {
+          text.push('This week: ' + w.retained.length + ' retained · ' + w.learning.length + ' in practice · ' + w.due_reviews + ' due');
+        }
+      } catch (e2) { /* weekly is optional */ }
+      el.textContent = text.join(' · ');
+    } catch (e) { /* progress is decorative */ }
+  }
+
+  async function learningStartApply(lessonId) {
+    try {
+      var game = await learningPost('/api/learning/apply/start', { lesson_id: lessonId });
+      if (!game || game.status === 'error') {
+        learningFeedback(esc((game && game.error) || 'Mini-game unavailable (engine missing?)'), 'incorrect');
+        return;
+      }
+      learningApplyGame = game;
+      learningMode = true;
+      learningRenderApply();
+    } catch (e) {
+      learningFeedback('Could not start the mini-game.', 'incorrect');
+    }
+  }
+
+  function learningRenderApply() {
+    var modal = learningEnsureModal();
+    var g = learningApplyGame;
+    if (!g) { learningExit(); return; }
+    modal.style.display = '';
+    var mover = g.player_color === 'black' ? 'Black' : 'White';
+
+    var statusLine = 'Plies: ' + g.plies.length + '/' + g.max_plies + ' · Goal: ' + esc(g.goal.description || g.goal.type);
+    var body = '';
+    if (g.status === 'active') {
+      body =
+        '<div style="margin-bottom:6px; font-size:0.78rem; color:var(--text-dim);">' + statusLine + ' · You are ' + mover + '</div>' +
+        '<div style="margin-bottom:8px;">' + esc(g.text || g.title) + '</div>' +
+        '<div id="learning-feedback" class="puzzle-feedback" aria-live="polite" style="min-height:1.2em; margin-bottom:8px;">Play your move on the board.</div>' +
+        '<button id="learning-apply-exit" style="background:transparent;color:var(--text-dim);border:1px solid var(--surface2);border-radius:4px;padding:6px 12px;cursor:pointer;">Leave mini-game</button>';
+    } else {
+      var msg = g.status === 'won' ? '\u{1F3C6} Goal achieved — well played!' :
+        (g.status === 'lost' ? '\u{1F480} Goal missed. Learn from it and retry.' : '⏳ Out of moves — but now you know the pattern. Retry!');
+      body =
+        '<div style="font-weight:700; margin-bottom:6px;">' + msg + '</div>' +
+        '<div style="margin-bottom:6px; font-size:0.78rem; color:var(--text-dim);">' + statusLine + '</div>' +
+        '<div id="learning-feedback" class="puzzle-feedback" aria-live="polite" style="min-height:1.2em; margin-bottom:8px;"></div>' +
+        '<div style="display:flex; gap:8px;">' +
+          '<button id="learning-apply-retry" style="background:var(--accent);color:#fff;border:none;border-radius:4px;padding:6px 14px;cursor:pointer;">Retry</button>' +
+          '<button id="learning-apply-done" style="background:var(--surface2);color:var(--text);border:1px solid var(--surface2);border-radius:4px;padding:6px 14px;cursor:pointer;">Done</button>' +
+        '</div>';
+    }
+
+    modal.innerHTML =
+      '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">' +
+        '<strong style="font-size:0.95rem;">⚔️ ' + esc(g.title || 'Apply') + '</strong>' +
+      '</div>' + body;
+
+    var exitBtn = modal.querySelector('#learning-apply-exit');
+    if (exitBtn) exitBtn.addEventListener('click', learningExit);
+    var retryBtn = modal.querySelector('#learning-apply-retry');
+    if (retryBtn) retryBtn.addEventListener('click', learningApplyRetry);
+    var doneBtn = modal.querySelector('#learning-apply-done');
+    if (doneBtn) doneBtn.addEventListener('click', learningExit);
+
+    // Board to the mini-game position (replay plies client-side)
+    try { chessGame.load(g.start_fen); } catch (e) {}
+    (g.plies || []).forEach(function (u) { try { chessGame.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.slice(4, 5) || 'q' }); } catch (e) {} });
+    var fen = chessGame.fen();
+    board.position(fen, false);
+    lastFen = fen;
+    clearArrows();
+    if (g.status !== 'active') {
+      var themeFromLesson = (g.lesson_id || '').replace(/^lesson-/, '');
+      learningRenderProgressLine(themeFromLesson);
+    }
+  }
+
+  async function learningApplyMove(chessMove) {
+    var g = learningApplyGame;
+    if (!g || g.status !== 'active' || !chessMove) return;
+    try {
+      var result = await learningPost('/api/learning/apply/move', {
+        id: g.id,
+        move_uci: chessMove.from + chessMove.to + (chessMove.promotion || ''),
+        action_id: learningGenActionId()
+      });
+      learningApplyResult(result, chessMove);
+    } catch (e) {
+      learningFeedback('Connection problem — retry your move.', 'incorrect');
+      // Board back to the mini-game position
+      learningRenderApply();
+    }
+  }
+
+  function learningApplyResult(result, chessMove) {
+    if (!result || result.status === 'error') {
+      learningFeedback(esc((result && result.error) || 'Move failed'), 'incorrect');
+      learningRenderApply();
+      return;
+    }
+    var g = result.game || learningApplyGame;
+    learningApplyGame = g;
+    // Replay the authoritative plies from the server record (the routing
+    // hook undid the local move, so rebuild from source of truth).
+    try {
+      chessGame.load(g.start_fen);
+      (g.plies || []).forEach(function (u) { chessGame.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.slice(4, 5) || 'q' }); });
+    } catch (e) {}
+    var fen = chessGame.fen();
+    board.position(fen, false);
+    lastFen = fen;
+
+    if (result.status === 'active') {
+      learningFeedback('Bot replied. Your move…', 'hint');
+      return;
+    }
+    if (result.analysis && result.analysis.pv && result.analysis.pv.length) {
+      learningFeedback('Engine line: ' + result.analysis.pv.slice(0, 4).join(' '), 'hint');
+    }
+    setTimeout(learningRenderApply, 900);
+  }
+
+  async function learningApplyRetry() {
+    var g = learningApplyGame;
+    if (!g) return;
+    try {
+      var fresh = await learningPost('/api/learning/apply/retry', { id: g.id });
+      if (fresh && fresh.status !== 'error') {
+        learningApplyGame = fresh;
+        learningRenderApply();
+      }
+    } catch (e) { /* leave as-is */ }
+  }
+
+  async function learningExit() {
+    learningMode = false;
+    learningSession = null;
+    learningApplyGame = null;
+    var modal = document.getElementById('learning-modal');
+    if (modal) modal.style.display = 'none';
+    // Re-sync the board with the live game instantly (same trick as the
+    // mistake trainer: no animation, hidden-tab safe).
+    try {
+      var state = await learningFetch('/api/game');
+      if (state && state.fen) {
+        board.position(state.fen, false);
+        try { chessGame.load(state.fen); } catch (e) {}
+        lastFen = state.fen;
+        applyHighlights(state);
+      }
+    } catch (e) { lastFen = null; poll(); }
+    learningInit();
+  }
+  window.learningStart = learningStart;
 
   async function undoLastMove() {
     var btn = document.getElementById('undo-retry-btn');
@@ -6064,11 +7090,18 @@
         initBoard(state.player_color || 'white');
       }
 
-      if (state.fen !== lastFen && !puzzleMode && !trainerMode) {
+      if (state.fen !== lastFen && !puzzleMode && !trainerMode && !learningMode && !threatDrillMode) {
         board.position(state.fen, true);
         // Keep chess.js in sync with server state
         try { chessGame.load(state.fen); } catch(e) {}
+        // Detect engine-just-moved → trigger in-game threat check
+        var _prevFen = lastFen;
         lastFen = state.fen;
+        var _prevTurn = _prevFen ? _prevFen.split(' ')[1] : null;
+        var _curTurn = state.fen.split(' ')[1];
+        if (_curTurn === playerColor[0] && _prevTurn && _prevTurn !== playerColor[0] && !state.game_over) {
+          triggerInGameThreatCheckIfNeeded(state.fen);
+        }
         // Apply visual highlights (last move, check) after position update
         applyHighlights(state);
         // Clear arrows when position changes
@@ -7286,6 +8319,7 @@
     initSoundToggle(); initThemeSelector(); initFocusBanner(); wireFocusToggle(); applyBoardTheme(getBoardTheme());
     if (getFocusModePref()) { setTimeout(function() { if (!document.body.classList.contains('focus-mode-active')) toggleEnhancedFocusMode(); }, 500); }
     setTimeout(renderFocusWidget, 1500);
+    setTimeout(learningInit, 1600);
     hookMoveSounds(); hookGameOver(); hookBlunderWarning(); hookAnnotations();
   }
 

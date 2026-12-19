@@ -1,0 +1,75 @@
+{
+  "id": "lesson-back-rank",
+  "version": 1,
+  "skill": "back-rank",
+  "title": "Back-Rank Mate",
+  "goal": "Spot and deliver the classic back-rank checkmate.",
+  "audience_elo": [0, 1000],
+  "prerequisites": ["mate-in-1"],
+  "intro": "When a king is buried behind its own pawns, an enemy rook or queen landing on the last rank can be instant checkmate. Always scan the back rank before anything else.",
+  "estimated_minutes": 8,
+  "demo": {
+    "id": "demo",
+    "fen": "6k1/4Rppp/8/8/8/8/5PPP/6K1 w - - 0 1",
+    "goal": "White to move. Deliver back-rank mate.",
+    "acceptable_moves_uci": ["e7e8"],
+    "solution_san": "Re8#",
+    "text": "The black king is sealed in by its own f7/g7/h7 pawns. The rook slides one square further: Re8#. No escape, no block, no capture.",
+    "hints": [
+      "Which rank can the black king not leave?",
+      "Move the rook from e7 to e8."
+    ],
+    "explanation": "Re8# — textbook back-rank mate. The pawns that 'protect' the king bury it."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "6k1/2p2ppp/pnp5/B7/2P3PP/1P2PPR1/r3b2r/3R2K1 w - - 2 30",
+      "goal": "White to move. Find the back-rank mate.",
+      "acceptable_moves_uci": ["d1d8"],
+      "solution_san": "Rd8#",
+      "hints": [
+        "Count the black king's escape squares.",
+        "The first rank rook can reach the eighth."
+      ],
+      "explanation": "Rd8# — the black king has no air; the back rank is fatal."
+    },
+    {
+      "id": "ch2",
+      "fen": "5r1k/pp4pp/2p5/6q1/5R2/2P5/P1P2PPP/3rR1K1 w - - 0 28",
+      "goal": "White to move. Back-rank mate in one.",
+      "acceptable_moves_uci": ["f4f8"],
+      "solution_san": "Rxf8#",
+      "hints": [
+        "Can anything block or capture on the eighth rank after your move?",
+        "Take on f8 with the rook."
+      ],
+      "explanation": "Rxf8# — mate arrives even though a black rook stood on f8: nothing defends it well enough."
+    },
+    {
+      "id": "ch3",
+      "fen": "4r3/3R1pkp/6p1/1P6/1b6/5B2/1P1R1PPP/6K1 b - - 0 36",
+      "goal": "Black to move. Deliver the mate.",
+      "acceptable_moves_uci": ["e8e1"],
+      "solution_san": "Re1#",
+      "hints": [
+        "White's king is on g1 with pawns f2/g2/h2 — where can it run?",
+        "Swing the rook to the first rank."
+      ],
+      "explanation": "Re1# — the same pattern, one rank lower, for Black."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/4R1K1 w - - 0 1",
+    "goal": "White to move. Deliver back-rank mate.",
+    "acceptable_moves_uci": ["e1e8"],
+    "solution_san": "Re8#",
+    "hints": [
+      "Is the back rank guarded?",
+      "All the way to e8."
+    ],
+    "explanation": "Re8# — you now see this shape instantly. In your own games, make luft (h2-h3) when your king looks sealed."
+  },
+  "apply": null
+}

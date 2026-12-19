@@ -93,14 +93,18 @@ ELSE:
 
 **Mention (31-80cp):** Note the better alternative briefly. "Your move is fine, but Nf3 develops with tempo."
 
-**Teach (81-200cp):**
+**Teach (81-150cp, inaccuracy):**
 1. Ask what they were thinking
 2. Explain why their move is problematic
 3. Show the better alternative
 4. Connect to a principle or pattern
 5. Offer to undo and try again
 
-**Intervene (200cp+):**
+**Full teach (151-300cp, mistake):**
+1. Same as above, plus connect to the relevant pattern from `references/tactical-patterns.md`
+2. Add the position to SRS if it repeats
+
+**Intervene (300cp+, blunder):**
 1. Offer to undo immediately
 2. Point out the tactical threat they missed
 3. Reference the relevant pattern (fork, pin, etc.)

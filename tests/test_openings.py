@@ -237,6 +237,19 @@ class TestSQLiteQueries:
         assert result is not None
         assert result["eco_volume"] == "B"
 
+    def test_random_opening_excludes_too_short_lines(self, tmp_path):
+        """Quiz sampling cannot choose the one-ply openings in the library."""
+        import sqlite3
+
+        path = tmp_path / "openings.db"
+        with sqlite3.connect(path) as conn:
+            conn.execute("CREATE TABLE openings (name TEXT, num_moves INTEGER)")
+            conn.executemany("INSERT INTO openings VALUES (?, ?)", [
+                ("One move", 1), ("Quiz", 2), ("Too long", 5),
+            ])
+        db = OpeningsDB(db_path=str(path), trie_path=str(tmp_path / "trie.json"))
+        assert db.get_random_opening(min_moves=2, max_moves=4)["name"] == "Quiz"
+
     def test_search_with_limit(self, openings_db):
         """Search with limit should respect max results."""
         results = openings_db.search_openings("Defense", limit=5)
@@ -388,8 +401,6 @@ class TestMCPOpeningQuiz:
     def test_quiz_creates_game(self):
         """opening_quiz should create a game and return correct_move_san."""
         result = _call_tool(opening_quiz, difficulty="beginner")
-        if "error" in result and "too short" in result["error"]:
-            pytest.skip("Random opening too short for quiz")
         assert "error" not in result
         assert "game_id" in result
         assert "opening_name" in result

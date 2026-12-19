@@ -1,0 +1,75 @@
+{
+  "id": "lesson-development",
+  "version": 1,
+  "skill": "development",
+  "title": "Develop First, Castle Early",
+  "goal": "Bring new pieces out and get the king to safety before attacking.",
+  "audience_elo": [0, 1000],
+  "prerequisites": [],
+  "intro": "Every piece sitting on its starting square does nothing. Develop knights and bishops, castle early, and don't send the queen out alone where tempi can be gained against it.",
+  "estimated_minutes": 8,
+  "demo": {
+    "id": "demo",
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 5",
+    "goal": "White to move. Get the king safe.",
+    "acceptable_moves_uci": ["e1g1"],
+    "solution_san": "O-O",
+    "text": "Knights and bishops are out; the king still sits in the middle. Castling does three jobs at once: king safety, rook activity, ready to connect rooks.",
+    "hints": [
+      "What is the safest square for the king right now?",
+      "Castle kingside."
+    ],
+    "explanation": "O-O tucks the king behind pawns and brings a rook toward the center. Develop, castle, then attack — in that order."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 4",
+      "goal": "White to move. Castle.",
+      "acceptable_moves_uci": ["e1g1"],
+      "solution_san": "O-O",
+      "hints": [
+        "Three pieces are developed (Nf3, Bc4, d3 pawn). What usually comes next?",
+        "King safety first: castle."
+      ],
+      "explanation": "O-O — with knights, bishop and a center pawn placed, castling connects the rooks and finishes the opening."
+    },
+    {
+      "id": "ch2",
+      "fen": "rnbqk2r/pppp1ppp/5n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 0 5",
+      "goal": "Black to move. Get the black king safe.",
+      "acceptable_moves_uci": ["e8g8"],
+      "solution_san": "O-O",
+      "hints": [
+        "White has just castled. Match it!",
+        "Black can castle kingside too."
+      ],
+      "explanation": "O-O — both sides race to finish development. The player who castles first often starts attacking first."
+    },
+    {
+      "id": "ch3",
+      "fen": "rnb1kbnr/ppp2ppp/8/3q4/2P1P3/5N2/PP1P1PPP/RNBQKB1R w KQkq - 0 5",
+      "goal": "White to move. Develop with tempo on the early queen.",
+      "acceptable_moves_uci": ["b1c3"],
+      "solution_san": "Nc3",
+      "hints": [
+        "The black queen came out early. Which developing move also attacks it?",
+        "A knight jump from b1 gains a tempo."
+      ],
+      "explanation": "Nc3 develops a new piece AND attacks the queen — the queen must move again, so White gains time. That is why early queen sorties fail."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "r1bqkb1r/pppp1ppp/5n2/6B1/3P4/8/PPP1PPPP/RNBQK1NR w KQkq - 0 3",
+    "goal": "White to move. Continue development.",
+    "acceptable_moves_uci": ["g1f3"],
+    "solution_san": "Nf3",
+    "hints": [
+      "One bishop is out. Which piece should follow?",
+      "Develop the kingside knight."
+    ],
+    "explanation": "Nf3 develops toward the center, defends e4's influence, and prepares castling — development that does several jobs at once."
+  },
+  "apply": null
+}

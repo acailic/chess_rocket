@@ -1,0 +1,91 @@
+{
+  "id": "lesson-hanging-pieces",
+  "version": 1,
+  "skill": "hanging-pieces",
+  "title": "Find the Unprotected Piece",
+  "goal": "Spot enemy pieces that have no defender and win them with a capture.",
+  "audience_elo": [0, 1000],
+  "prerequisites": [],
+  "intro": "Every piece that sits on a square no friendly piece defends is 'hanging'. Before every move, ask: which enemy pieces are undefended? If you can attack one, you can often win it for free.",
+  "estimated_minutes": 8,
+  "demo": {
+    "id": "demo",
+    "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPPPPPP/R1BQKBNR w KQkq - 0 1",
+    "goal": "White to move. Capture the undefended piece.",
+    "acceptable_moves_uci": ["c3d5"],
+    "solution_san": "Nxd5",
+    "text": "Look at the black queen on d5. Which white piece attacks it? The knight on c3! And nothing defends the queen — the knight can just take it.",
+    "hints": [
+      "Which black piece has no defender at all?",
+      "Look at your knight on c3 — what does it attack?"
+    ],
+    "explanation": "Nxd5 captures the queen. Nobody could recapture: no black piece attacked d5. Always scan for undefended enemy pieces before you move."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "2k5/ppp2ppp/8/4n3/8/8/PPP2PPP/4R1K1 w - - 0 1",
+      "goal": "White to move. Win the hanging knight.",
+      "acceptable_moves_uci": ["e1e5"],
+      "solution_san": "Rxe5",
+      "hints": [
+        "Which black piece has no defender at all?",
+        "Your rook on e1 looks up the whole e-file."
+      ],
+      "explanation": "Rxe5 takes the undefended knight. The e-file was open and nothing guarded the knight."
+    },
+    {
+      "id": "ch2",
+      "fen": "r4k1r/p1p2ppp/2n5/8/8/8/PP3PPP/2R3K1 w - - 0 1",
+      "goal": "White to move. Win material with one capture.",
+      "acceptable_moves_uci": ["c1c6"],
+      "solution_san": "Rxc6",
+      "hints": [
+        "Which black piece has no defender at all?",
+        "The c-file is completely open — use your rook."
+      ],
+      "explanation": "Rxc6 wins the knight. The b7 and d7 pawns that could have defended it are gone."
+    },
+    {
+      "id": "ch3",
+      "fen": "3r2k1/pp3ppp/8/8/3N4/8/PPP2PPP/5RK1 b - - 0 1",
+      "goal": "Black to move. Win the hanging knight.",
+      "acceptable_moves_uci": ["d8d4"],
+      "solution_san": "Rxd4",
+      "hints": [
+        "Which white piece has no defender at all?",
+        "Your rook on d8 sees down the open d-file."
+      ],
+      "explanation": "Rxd4 wins the undefended knight. White had no piece attacking d4, so the rook keeps what it takes."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "2k5/ppp2ppp/8/8/4n3/8/PPP2PPP/4R1K1 w - - 0 1",
+    "goal": "White to move. Win the hanging piece.",
+    "acceptable_moves_uci": ["e1e4"],
+    "solution_san": "Rxe4",
+    "hints": [
+      "Which black piece has no defender at all?",
+      "Open e-file + undefended knight = ?"
+    ],
+    "explanation": "Rxe4 — same pattern as before, one square lower. If you spotted it instantly, the skill is sticking."
+  },
+  "apply": {
+    "id": "apply-save-the-knight",
+    "title": "Apply: Save the Piece",
+    "fen": "1r2k3/p1p1pppp/8/1N6/8/8/PPPP1PPP/4K3 w - - 0 1",
+    "player_color": "white",
+    "goal": {
+      "type": "safe",
+      "survive_moves": 3,
+      "target_from": "b5",
+      "description": "Your knight on b5 is attacked by the rook. Keep it alive for 3 moves."
+    },
+    "max_plies": 6,
+    "opponent_elo": 500,
+    "opponent_style": "careless",
+    "pedagogical_goal": "Punish loose pieces: the opponent sometimes leaves one unguarded — spot it and win it.",
+    "text": "Your knight on b5 is attacked by the rook on b8. Get it to safety and keep it safe for three of your moves."
+  }
+}

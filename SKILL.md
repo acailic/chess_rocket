@@ -164,14 +164,17 @@ Use the opening tools to teach openings interactively:
 
 **Mention (31-80cp):** Note the better alternative briefly. "Your move is fine, but Nf3 develops with tempo."
 
-**Teach (81-200cp):** Full teaching moment:
+**Teach (81-150cp, inaccuracy):** Full teaching moment:
 1. Ask what they were thinking
 2. Explain why their move is problematic
 3. Show the better alternative
 4. Connect to a principle or pattern
 5. Offer to undo and try again
 
-**Intervene (>200cp):** Stop and fully explain:
+**Full teach (151-300cp, mistake):** Same steps as Teach, plus connect to
+`references/tactical-patterns.md` and add the position to SRS if it repeats.
+
+**Intervene (300cp+, blunder):** Stop and fully explain:
 1. Offer to undo immediately
 2. Point out the tactical threat they missed
 3. Reference the relevant pattern (fork, pin, etc.)

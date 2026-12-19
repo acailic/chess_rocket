@@ -31,6 +31,9 @@ Thumbs.db
 # OMC state
 .omc/
 
+# Superpowers plan workspaces (scratch)
+.superpowers/
+
 # IDE
 .vscode/
 .idea/

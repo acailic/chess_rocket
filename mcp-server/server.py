@@ -1276,6 +1276,76 @@ def srs_to_puzzles(min_cp_loss: int = 100) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Guided learning mission (thin calls into the shared service layer; the
+# same LearningStore locking protects HTTP + MCP access)
+# ---------------------------------------------------------------------------
+
+
+def _learning_service():
+    from scripts.learning_sessions import LessonService
+    from scripts.learning_store import LearningStore
+
+    return LessonService(
+        store=LearningStore(data_dir=_DATA_DIR / "learning")
+    )
+
+
+@mcp.tool()
+def learning_today() -> dict:
+    """Read today's guided learning mission.
+
+    Returns the active (unfinished) session if one exists, otherwise the
+    recommendation (lesson, theme, reason) plus the due SRS card count.
+    Reading never creates or mutates records.
+    """
+    return _learning_service().today()
+
+
+@mcp.tool()
+def learning_start() -> dict:
+    """Start (or resume) today's guided learning mission."""
+    try:
+        return _learning_service().start()
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
+
+
+@mcp.tool()
+def learning_action(
+    action_id: str,
+    action_type: str,
+    session_id: str,
+    task_id: str,
+    expected_step: int,
+    move_uci: str = "",
+) -> dict:
+    """Apply one student action in the guided learning mission.
+
+    Args:
+        action_id: Unique idempotency key (same id replays safely).
+        action_type: One of move / hint / reveal / skip / why.
+        session_id: Session id from learning_start.
+        task_id: Current task id from the session view.
+        expected_step: Session step the action belongs to (stale actions
+            are rejected).
+        move_uci: Move in UCI (e2e4) for move/why actions.
+
+    Returns:
+        Dict with status, feedback and the updated session view.
+    """
+    return _learning_service().action(
+        {
+            "action_id": action_id,
+            "type": action_type,
+            "session_id": session_id,
+            "task_id": task_id,
+            "expected_step": expected_step,
+            "move_uci": move_uci,
+        }
+    )
+
+
+# ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 

@@ -1,0 +1,75 @@
+{
+  "id": "lesson-endgame-basics",
+  "version": 1,
+  "skill": "endgame-basics",
+  "title": "Basic Endgames: Promote the Pawn",
+  "goal": "Convert simple endgames: push passed pawns and escort them with the king.",
+  "audience_elo": [0, 1000],
+  "prerequisites": [],
+  "intro": "In the endgame the king becomes a fighting piece. Walk it toward the passed pawn, clear the path, and promote. A queen up usually mates quickly.",
+  "estimated_minutes": 8,
+  "demo": {
+    "id": "demo",
+    "fen": "5k2/3P4/8/8/4K3/8/8/8 w - - 0 1",
+    "goal": "White to move. Promote the pawn.",
+    "acceptable_moves_uci": ["d7d8q"],
+    "solution_san": "d8=Q+",
+    "text": "The pawn on d7 is one step from promotion, and the white king escorts it. Promote with check: d8=Q+.",
+    "hints": [
+      "One square left — but to what piece?",
+      "Always promote to a queen."
+    ],
+    "explanation": "d8=Q+ makes a new queen with check. Up a queen, the rest is technique: box the king, then mate."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "5k2/8/3P4/8/K7/8/8/8 w - - 0 1",
+      "goal": "White to move. March the king forward.",
+      "acceptable_moves_uci": ["a4b5"],
+      "solution_san": "Kb5",
+      "hints": [
+        "In pawn endgames, where must the king go?",
+        "Step closer to the pawn's path."
+      ],
+      "explanation": "Kb5 — the king walks toward d6 to escort the pawn. Kings lead pawns in endgames."
+    },
+    {
+      "id": "ch2",
+      "fen": "Q7/5k2/8/2r5/6K1/8/8/8 w - - 0 1",
+      "goal": "White to move. Win the rook or mate.",
+      "acceptable_moves_uci": ["a8a7"],
+      "solution_san": "Qa7",
+      "hints": [
+        "The black rook is loose and the black king far from it.",
+        "Bring the queen closer with a threat."
+      ],
+      "explanation": "Qa7 keeps the queen dominating: the rook has no safe square and mate ideas follow."
+    },
+    {
+      "id": "ch3",
+      "fen": "5R2/8/1k6/8/8/8/1K6/8 w - - 0 1",
+      "goal": "White to move. Cut the king off.",
+      "acceptable_moves_uci": ["f8c8"],
+      "solution_san": "Rc8",
+      "hints": [
+        "The black king wants to run toward the queenside.",
+        "Use the rook to build a wall."
+      ],
+      "explanation": "Rc8 cuts the king off an entire rank away — the 'rook box' that wins these positions."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "8/8/3P4/k7/8/8/K7/8 w - - 0 1",
+    "goal": "White to move. Push the passed pawn.",
+    "acceptable_moves_uci": ["d6d7"],
+    "solution_san": "d7",
+    "hints": [
+      "Nothing stops the pawn. What is the rule?",
+      "Push it — but keep an eye on the enemy king."
+    ],
+    "explanation": "d7 — the pawn runs while the kings race. Count the squares: the pawn queens with check ideas first."
+  },
+  "apply": null
+}

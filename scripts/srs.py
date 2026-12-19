@@ -24,6 +24,62 @@ _INTERVAL_HOURS = [4, 24, 72, 168, 336, 720]
 _MIN_EASE_FACTOR = 1.3
 
 
+def parse_next_review(value: object) -> datetime | None:
+    """Parse a card's next_review timestamp, tolerating legacy formats.
+
+    Supported values:
+    - ISO 8601 string with timezone (current SRSManager format)
+    - ISO 8601 string without timezone (interpreted as UTC)
+    - Numeric epoch seconds (int/float, legacy writes)
+    - Numeric epoch seconds as a string
+
+    Args:
+        value: The raw next_review value from a card record.
+
+    Returns:
+        Timezone-aware datetime, or None if the value is unparseable.
+    """
+    if isinstance(value, bool):  # bool is an int subclass; never valid
+        return None
+    if isinstance(value, (int, float)):
+        try:
+            return datetime.fromtimestamp(float(value), tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        if text.replace(".", "", 1).replace("-", "", 1).isdigit():
+            try:
+                return datetime.fromtimestamp(float(text), tz=timezone.utc)
+            except (OverflowError, OSError, ValueError):
+                return None
+        try:
+            parsed = datetime.fromisoformat(text)
+        except ValueError:
+            return None
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    return None
+
+
+def is_card_due(card: dict, now: datetime | None = None) -> bool:
+    """Return True if the card's next_review is at or before now.
+
+    Unparseable next_review values are treated as due: the defined recovery
+    procedure is to surface broken cards for review, because a successful
+    review rewrites a clean ISO timestamp.
+    """
+    if now is None:
+        now = datetime.now(timezone.utc)
+    review_time = parse_next_review(card.get("next_review"))
+    if review_time is None:
+        return True
+    return review_time <= now
+
+
 class SRSManager:
     """Manages spaced repetition cards with SM-2 scheduling."""
 
@@ -123,10 +179,12 @@ class SRSManager:
         now = datetime.now(timezone.utc)
         due: list[dict] = []
         for card in self._cards:
-            review_time = datetime.fromisoformat(card["next_review"])
-            if review_time <= now:
+            if is_card_due(card, now):
                 due.append(card)
-        due.sort(key=lambda c: c["next_review"])
+        due.sort(
+            key=lambda c: parse_next_review(c.get("next_review"))
+            or datetime.min.replace(tzinfo=timezone.utc)
+        )
         return due
 
     def review_card(self, card_id: str, quality: int) -> dict:
@@ -171,10 +229,9 @@ class SRSManager:
         by_classification: dict[str, int] = {}
 
         for card in self._cards:
-            review_time = datetime.fromisoformat(card["next_review"])
-            if review_time <= now:
+            if is_card_due(card, now):
                 due_count += 1
-            ease_sum += card["ease_factor"]
+            ease_sum += card.get("ease_factor", 2.5)
             cls = card["classification"]
             by_classification[cls] = by_classification.get(cls, 0) + 1
 

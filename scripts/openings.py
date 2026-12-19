@@ -310,12 +310,13 @@ class OpeningsDB:
         finally:
             conn.close()
 
-    def get_random_opening(self, eco_volume=None, max_moves=None):
+    def get_random_opening(self, eco_volume=None, max_moves=None, min_moves=None):
         """Get a random opening with optional filters.
 
         Args:
             eco_volume: Optional ECO volume filter (A-E).
             max_moves: Optional maximum number of half-moves.
+            min_moves: Optional minimum number of half-moves.
 
         Returns:
             Opening dict, or None if no match or DB unavailable.
@@ -334,6 +335,9 @@ class OpeningsDB:
             if max_moves is not None:
                 conditions.append("num_moves <= ?")
                 params.append(max_moves)
+            if min_moves is not None:
+                conditions.append("num_moves >= ?")
+                params.append(min_moves)
 
             where = " AND ".join(conditions) if conditions else "1=1"
             sql = f"SELECT * FROM openings WHERE {where} ORDER BY RANDOM() LIMIT 1"

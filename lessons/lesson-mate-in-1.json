@@ -1,0 +1,89 @@
+{
+  "id": "lesson-mate-in-1",
+  "version": 1,
+  "skill": "mate-in-1",
+  "title": "Mate in One",
+  "goal": "Recognize positions where a single move ends the game with checkmate.",
+  "audience_elo": [0, 1000],
+  "prerequisites": [],
+  "intro": "Checkmate = check the king AND take away every escape square. Before hunting for mate, ask: which squares can the king run to, and who covers them?",
+  "estimated_minutes": 8,
+  "demo": {
+    "id": "demo",
+    "fen": "6k1/5ppp/8/8/8/8/8/K3R3 w - - 0 1",
+    "goal": "White to move. Deliver checkmate.",
+    "acceptable_moves_uci": ["e1e8"],
+    "solution_san": "Re8#",
+    "text": "The black king's own pawns on f7, g7, h7 block its escape. Slide the rook to the empty eighth rank: Re8#. No block, no capture, no flight square.",
+    "hints": [
+      "Can the black king escape anywhere? What blocks it?",
+      "The eighth rank is empty — the rook can go all the way."
+    ],
+    "explanation": "Re8# is mate: the pawns bury the king and the rook seals the last rank. This 'back-rank' shape appears in real games constantly."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "5r1k/pp4pp/2p5/6q1/5R2/2P5/P1P2PPP/3rR1K1 w - - 0 28",
+      "goal": "White to move. Deliver checkmate.",
+      "acceptable_moves_uci": ["f4f8"],
+      "solution_san": "Rxf8#",
+      "hints": [
+        "Check first: is the king trapped by its own pieces?",
+        "Take on f8 with the rook — is anything defending it?"
+      ],
+      "explanation": "Rxf8# — the recapturing rook is pinned down by mate arriving first: the king on h8 has no air."
+    },
+    {
+      "id": "ch2",
+      "fen": "8/6k1/1R5p/5p1P/5P1K/6P1/8/r7 b - - 3 58",
+      "goal": "Black to move. Deliver checkmate.",
+      "acceptable_moves_uci": ["a1h1"],
+      "solution_san": "Rh1#",
+      "hints": [
+        "The white king is fenced by its own pawns. Which file is open?",
+        "Swing the rook to h1."
+      ],
+      "explanation": "Rh1# mates: pawns on f4, g3, h5 wall the king in and the rook lands next to it with protection from the g7 king."
+    },
+    {
+      "id": "ch3",
+      "fen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K w - - 0 29",
+      "goal": "White to move. Deliver checkmate on the back rank.",
+      "acceptable_moves_uci": ["f1f8"],
+      "solution_san": "Rf8#",
+      "hints": [
+        "Two black rooks and the queen are loose — but is there mate right now?",
+        "The f-file rook can reach the eighth rank."
+      ],
+      "explanation": "Rf8# — mate arrives before Black's threats matter. Always check for mate in one before calculating anything longer."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "7k/4r3/8/8/8/8/5PPP/6K1 b - - 0 1",
+    "goal": "Black to move. Deliver checkmate.",
+    "acceptable_moves_uci": ["e7e1"],
+    "solution_san": "Re1#",
+    "hints": [
+      "Can the white king run anywhere? What blocks it?",
+      "Bring the rook to the first rank."
+    ],
+    "explanation": "Re1# — the pawns on f2, g2, h2 trap the king exactly like the demo, one rank lower."
+  },
+  "apply": {
+    "id": "apply-back-rank",
+    "title": "Apply: Finish with Mate",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+    "player_color": "white",
+    "goal": {
+      "type": "mate",
+      "description": "Deliver checkmate. You have three moves."
+    },
+    "max_plies": 6,
+    "opponent_elo": 600,
+    "opponent_style": "attacker",
+    "pedagogical_goal": "Stay alert against aggression: the opponent attacks with checks and captures, you find the mating finish.",
+    "text": "The back rank is empty. Deliver mate within three of your moves."
+  }
+}

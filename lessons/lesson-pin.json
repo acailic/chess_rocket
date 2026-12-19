@@ -1,0 +1,75 @@
+{
+  "id": "lesson-pin",
+  "version": 1,
+  "skill": "pin",
+  "title": "The Pin: A Piece That Cannot Move",
+  "goal": "Recognize pins and exploit a pinned piece that cannot move.",
+  "audience_elo": [600, 1200],
+  "prerequisites": ["fork"],
+  "intro": "A pinned piece cannot (or should not) move, because something more valuable stands right behind it. Attack a pinned piece and it is a target that cannot run away.",
+  "estimated_minutes": 10,
+  "demo": {
+    "id": "demo",
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+    "goal": "White to move. Pin the knight with a bishop.",
+    "acceptable_moves_uci": ["f1b5"],
+    "solution_san": "Bb5",
+    "text": "The knight on c6 has the black king on e8 right behind it. Bb5 pins it: if the knight moves, the king is in check from the bishop.",
+    "hints": [
+      "Which piece can attack the c6 knight along the same line as the king?",
+      "Bring the light-squared bishop out to b5."
+    ],
+    "explanation": "Bb5 pins the c6 knight against the king on e8. The knight is frozen — a perfect target to attack later with b4-b5 or d4-d5."
+  },
+  "challenges": [
+    {
+      "id": "ch1",
+      "fen": "rn1qkb1r/pp3pp1/2p1p3/1P6/P3b3/8/2PPQP1P/R1B1K1NR w KQkq - 0 12",
+      "goal": "White to move. Attack along the pin.",
+      "acceptable_moves_uci": ["e2e4"],
+      "solution_san": "Qxe4",
+      "hints": [
+        "Is any black piece pinned or stuck?",
+        "A central pawn push hits the bishop and opens lines."
+      ],
+      "explanation": "Qxe4 wins the bishop: it was stuck defending the pinned knight and cannot be recaptured safely."
+    },
+    {
+      "id": "ch2",
+      "fen": "3qkb1r/p1rnpp2/B1p3p1/7p/3Pn2P/4PQ2/PP1B1PP1/R3K2R w KQk - 0 14",
+      "goal": "White to move. Hit the knight that cannot escape.",
+      "acceptable_moves_uci": ["f3e4"],
+      "solution_san": "Qxe4",
+      "hints": [
+        "Which black knight is pinned against the queen?",
+        "The queen can capture it — nothing recaptakes safely."
+      ],
+      "explanation": "Qxe4 wins the pinned knight: it could not run because of the pin against the queen on d8."
+    },
+    {
+      "id": "ch3",
+      "fen": "rnb1kb1r/ppp4p/5qp1/3Q4/1PN1p3/8/P1PP1PPP/RN2KB1R b KQkq - 0 9",
+      "goal": "Black to move. Exploit the pinned defender.",
+      "acceptable_moves_uci": ["f6a1"],
+      "solution_san": "Qxa1",
+      "hints": [
+        "Look at White's first rank: is anything stuck defending the king?",
+        "The black queen takes a rook that cannot be recaptured."
+      ],
+      "explanation": "Qxa1 exploits the pin on the king's defender — White cannot recapture without exposing the king."
+    }
+  ],
+  "delayed_check": {
+    "id": "delayed",
+    "fen": "rn2kbnR/pppq4/4p1p1/3p4/3P4/3P3B/PPP2P2/RNB1K1N1 w Qq - 0 10",
+    "goal": "White to move. Win material with a pin-powered capture.",
+    "acceptable_moves_uci": ["h8g8"],
+    "solution_san": "Rxg8",
+    "hints": [
+      "Look at the whole eighth rank: what stands between your rook and the queen?",
+      "The rook can simply take the knight on g8."
+    ],
+    "explanation": "Rxg8 wins the knight — and the rook then stares at the f8 bishop, which is pinned against the queen on d8. Pins make frozen pieces into targets."
+  },
+  "apply": null
+}

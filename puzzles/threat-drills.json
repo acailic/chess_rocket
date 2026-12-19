@@ -1,0 +1,1663 @@
+[
+  {
+    "id": "td_0094d2d766ab",
+    "fen": "r1bqkb1r/pp1n1ppp/2p1pn2/3p2B1/2PP4/2N1PN2/PP3PPP/R2QKB1R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D52",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_00bf19b4cafe",
+    "fen": "4r3/1k6/pp3P2/1b5p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35",
+    "has_threat": true,
+    "threat_san": "Re1+",
+    "threat_uci": "e8e1",
+    "target_squares": [
+      "g1"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_01ab13fb678f",
+    "fen": "3r2k1/4nppp/pq3b2/1p2p3/2r2P2/2P1NR2/PP1Q2BP/3R2K1 b - - 0 25",
+    "has_threat": true,
+    "threat_san": "Qxd8+",
+    "threat_uci": "d2d8",
+    "target_squares": [
+      "d8",
+      "b6",
+      "g8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_04fe0d9b2d2e",
+    "fen": "1r3b2/5p1k/3P1qRP/r1n1p3/ppB5/P2Q1P2/1PP5/1K6 b - - 0 36",
+    "has_threat": true,
+    "threat_san": "Rg7+",
+    "threat_uci": "g6g7",
+    "target_squares": [
+      "h7"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_09ed34163cad",
+    "fen": "rnbqkbnr/1p1p1ppp/4p3/p7/2BpP3/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 6",
+    "has_threat": true,
+    "threat_san": "dxc3",
+    "threat_uci": "d4c3",
+    "target_squares": [
+      "c3"
+    ],
+    "source": "game:1198f925-fc20-4589-adf5-336d6701ac8d",
+    "motif": "capture"
+  },
+  {
+    "id": "td_0ae247df0b91",
+    "fen": "7k/1pp2rpp/p6r/4pP2/2Q1Pq2/8/PP4PP/3R3K b - - 0 33",
+    "has_threat": true,
+    "threat_san": "Rd8+",
+    "threat_uci": "d1d8",
+    "target_squares": [
+      "h8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_0b6ba16e1d8e",
+    "fen": "rnbqkbnr/pp2pppp/2p5/3p4/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "dxe4",
+    "threat_uci": "d5e4",
+    "target_squares": [
+      "e4",
+      "f3"
+    ],
+    "source": "game:e70f3b9c-275c-4a2a-b860-d82cee45d1c4",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_0b9675a7b41a",
+    "fen": "5r1k/p1p2qpp/6b1/1P1QP3/8/4P1R1/PB4PP/3R2K1 w - - 0 26",
+    "has_threat": true,
+    "threat_san": "Qf2+",
+    "threat_uci": "f7f2",
+    "target_squares": [
+      "g1",
+      "b2"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_114d63feccf9",
+    "fen": "rnb1k1nr/pppp1ppp/8/4N3/3q4/2N3P1/PPPPP2P/R1BQKB1R w kq - 0 6",
+    "has_threat": true,
+    "threat_san": "Qxe5",
+    "threat_uci": "d4e5",
+    "target_squares": [
+      "e5"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_14bfec18f2f3",
+    "fen": "2k1r1nr/ppp2ppp/3b4/5b2/2KP4/2N5/PPPP2PP/R1B1NB1R w - - 0 12",
+    "has_threat": true,
+    "threat_san": "Rxe1",
+    "threat_uci": "e8e1",
+    "target_squares": [
+      "e1"
+    ],
+    "source": "puzzle:forks",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_14de75c076db",
+    "fen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K b - - 0 29",
+    "has_threat": true,
+    "threat_san": "Rf8#",
+    "threat_uci": "f1f8",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_16735988a5c3",
+    "fen": "rnbqkb1r/ppp2ppp/5n2/3pp3/4PP2/2N5/PPPP2PP/R1BQKBNR b KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "fxe5",
+    "threat_uci": "f4e5",
+    "target_squares": [
+      "e5",
+      "f6"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_1c96a8a5104c",
+    "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2BPP3/5N2/PPP2PPP/RNBQK2R w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "exd4",
+    "threat_uci": "e5d4",
+    "target_squares": [
+      "d4"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "capture"
+  },
+  {
+    "id": "td_1f465cac8309",
+    "fen": "1k6/ppp3p1/8/1P5p/8/P3n2P/2P1r1P1/B2rNRK1 b - - 0 32",
+    "has_threat": true,
+    "threat_san": "Rf8+",
+    "threat_uci": "f1f8",
+    "target_squares": [
+      "b8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_2295a2aea10e",
+    "fen": "rnbqkbnr/1p1p1ppp/4p3/p1p5/3PP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 5",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:1198f925-fc20-4589-adf5-336d6701ac8d",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_233266ba8272",
+    "fen": "rnbqk2r/pp4pp/2pbpn2/3p1p2/2PP4/5NP1/PP2PPBP/RNBQ1RK1 w kq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:A90",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_2a6d28813ff7",
+    "fen": "rn1qkbnr/p2ppppp/1pp5/8/3PP3/2N2b1P/PPPQ1P2/R1B1K2R w KQkq - 0 7",
+    "has_threat": true,
+    "threat_san": "Bxh1",
+    "threat_uci": "f3h1",
+    "target_squares": [
+      "h1"
+    ],
+    "source": "game:953bbd54-f545-4dd3-91d5-77ff9b9f1148",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_2bfd99d762b6",
+    "fen": "r1bqkb1r/ppp2ppp/2n2n2/3pp3/4P3/2PP1N2/PP1N1PPP/R1BQKB1R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C44",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_2d0087bdb8ed",
+    "fen": "rnb1kbnr/5p1p/1p1pp1p1/p2p2N1/3P3q/2P4P/PP1QPPP1/R1B1KB1R w KQkq - 0 9",
+    "has_threat": true,
+    "threat_san": "h6",
+    "threat_uci": "h7h6",
+    "target_squares": [
+      "g5"
+    ],
+    "source": "game:acc722a1-987a-4a41-babf-25e11d8ca0a0",
+    "motif": "tactic"
+  },
+  {
+    "id": "td_2d1dfb669378",
+    "fen": "r2qk2r/pQp1ppbp/6p1/1N3P2/2p2B2/8/PPn2P1P/R4K1R b kq - 0 14",
+    "has_threat": true,
+    "threat_san": "Nxc7+",
+    "threat_uci": "b5c7",
+    "target_squares": [
+      "c7",
+      "a8",
+      "e8"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_310139def7c0",
+    "fen": "rnbqkb1r/1p2pppp/p1p2n2/2Pp4/3P4/2N2N2/PP2PPPP/R1BQKB1R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D15",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_3193129ce7db",
+    "fen": "rnbqkb1r/pppp1ppp/8/4p3/2B1n3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "Nxc3",
+    "threat_uci": "e4c3",
+    "target_squares": [
+      "c3",
+      "d1"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "capture"
+  },
+  {
+    "id": "td_324eb5c35122",
+    "fen": "r2q1rk1/pppn1pbp/6p1/3np3/1P1P4/3BPQ1P/P1P2PP1/R1B2RK1 b - - 0 11",
+    "has_threat": true,
+    "threat_san": "Qxd5",
+    "threat_uci": "f3d5",
+    "target_squares": [
+      "d5"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_3357101d9b56",
+    "fen": "rnbqk2r/pp2ppbp/3p1np1/8/3NP3/2N1BP2/PPP3PP/R2QKB1R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B75",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_36efd28077bd",
+    "fen": "rnbqkb1r/ppp2ppp/5n2/4p3/3Pp3/2N2P2/PPP3PP/R1BQKBNR b KQkq - 0 5",
+    "has_threat": true,
+    "threat_san": "dxe5",
+    "threat_uci": "d4e5",
+    "target_squares": [
+      "e5",
+      "f6"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_3a3af31cec2f",
+    "fen": "5rk1/pp1n1r2/3p2N1/2pQ4/2P5/4P1P1/qP2KPP1/7R b - - 0 25",
+    "has_threat": true,
+    "threat_san": "Ne7+",
+    "threat_uci": "g6e7",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_3a6fa91733fa",
+    "fen": "rnbqkbnr/pp3ppp/4p3/2pp4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "cxd5",
+    "threat_uci": "c4d5",
+    "target_squares": [
+      "d5"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "capture"
+  },
+  {
+    "id": "td_3bf5c8cc1668",
+    "fen": "r1bqkbnr/1ppp1p1p/p1n3p1/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C70",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_40adff57ab90",
+    "fen": "r4k2/pp6/2p3p1/3pP3/P1PP1p2/5P2/Rn1K4/1N3bN1 w - - 0 33",
+    "has_threat": true,
+    "threat_san": "Nxc4+",
+    "threat_uci": "b2c4",
+    "target_squares": [
+      "c4",
+      "d2"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_42a15ebdb7e9",
+    "fen": "rn1qkbnr/pp2pppp/2p5/3pPb2/1P1P4/8/P1P2PPP/RNBQKBNR b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B12",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_42e0053ee804",
+    "fen": "r1b1k3/pp4B1/2p3p1/3p4/P1PPPp2/3n1P2/4K3/RN4N1 w - - 0 29",
+    "has_threat": true,
+    "threat_san": "dxc4",
+    "threat_uci": "d5c4",
+    "target_squares": [
+      "c4"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_434907b22fe7",
+    "fen": "rnbqkbnr/p1p1pppp/1p6/8/3Pp3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "exf3",
+    "threat_uci": "e4f3",
+    "target_squares": [
+      "f3"
+    ],
+    "source": "game:715f5249-a438-47a9-a021-9bff61706088",
+    "motif": "capture"
+  },
+  {
+    "id": "td_43a931b2b78d",
+    "fen": "rn1qkbnr/p2ppppp/bpp5/8/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 2 4",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:953bbd54-f545-4dd3-91d5-77ff9b9f1148",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_4428193fd05e",
+    "fen": "rnbqkbnr/3p1ppp/1p2p3/p2p4/3P4/5N2/PPPQPPPP/R1B1KB1R w KQkq - 0 6",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:acc722a1-987a-4a41-babf-25e11d8ca0a0",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_45cf4ca3e153",
+    "fen": "rnb1kbnr/1p1p1pp1/1q2p3/pB5p/4P3/2p2N2/PPP2PPP/R1BQK2R w KQkq - 2 9",
+    "has_threat": true,
+    "threat_san": "Qxb5",
+    "threat_uci": "b6b5",
+    "target_squares": [
+      "b5"
+    ],
+    "source": "game:1198f925-fc20-4589-adf5-336d6701ac8d",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_481c76901700",
+    "fen": "4R3/3Q3p/3p1Npk/3B4/7q/3P4/PPP2n2/2K5 w - - 0 35",
+    "has_threat": true,
+    "threat_san": "Qg5+",
+    "threat_uci": "h4g5",
+    "target_squares": [
+      "c1",
+      "f6"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_49f3c153fe27",
+    "fen": "rnbqkbnr/p4ppp/1pp1p3/3p4/2BPP3/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 6",
+    "has_threat": true,
+    "threat_san": "dxc4",
+    "threat_uci": "d5c4",
+    "target_squares": [
+      "c4"
+    ],
+    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_4d2076e08605",
+    "fen": "r1bqkbnr/pp1ppppp/2n5/2p5/4P3/2N3P1/PPPP1P1P/R1BQKBNR b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B24",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_55d8815ebb75",
+    "fen": "rnbqk2r/pp3ppp/2pbp1Q1/3p4/3P4/5PnB/PPP1P1KP/RNB3NR w kq - 0 8",
+    "has_threat": true,
+    "threat_san": "fxg6",
+    "threat_uci": "f7g6",
+    "target_squares": [
+      "g6"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_57fef6b4e410",
+    "fen": "r4k2/pp6/2p3p1/4P3/P1pP1p2/5P1N/1R1K4/1N1n1b2 w - - 0 35",
+    "has_threat": true,
+    "threat_san": "Nxb2",
+    "threat_uci": "d1b2",
+    "target_squares": [
+      "b2"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_585e2e51d362",
+    "fen": "rnbqkbnr/1p1p1ppp/4p3/p2p4/3P4/5N2/PPP1PPPP/R1BQKB1R w KQkq - 0 5",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:acc722a1-987a-4a41-babf-25e11d8ca0a0",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_59a152994ba2",
+    "fen": "rnbqkbnr/pp2pppp/3p4/2p5/4P3/3B1N2/PPPP1PPP/RNBQK2R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B50",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_5b3487f69aaa",
+    "fen": "rn2kb1r/pp3ppp/2p1pq2/8/2BP2P1/4n2Q/PPP4P/2KR2NR b kq - 0 12",
+    "has_threat": true,
+    "threat_san": "Qxe3",
+    "threat_uci": "h3e3",
+    "target_squares": [
+      "e3"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_5ecc019a20dc",
+    "fen": "r1bqkb1r/1ppppppp/2n2n2/p7/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 1 4",
+    "has_threat": true,
+    "threat_san": "Nxe4",
+    "threat_uci": "f6e4",
+    "target_squares": [
+      "e4"
+    ],
+    "source": "game:943b9ed5-49c5-488e-8bea-e592176e61eb",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_5f801d0bf0ad",
+    "fen": "rnbqkb1r/pp1ppppp/5n2/2p5/2P5/2N3P1/PP1PPP1P/R1BQKBNR b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:A34",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_61c23e8464eb",
+    "fen": "rn1qkbnr/pp3pp1/2p1p1b1/1P6/P3N1Q1/8/2PP1PBP/R1B1K1NR w KQkq - 0 9",
+    "has_threat": true,
+    "threat_san": "Rh4",
+    "threat_uci": "h8h4",
+    "target_squares": [
+      "g4"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "skewer"
+  },
+  {
+    "id": "td_62498224e419",
+    "fen": "r3kb1r/ppp1qppp/8/2p2b2/4Np2/3Q4/PPP2KPP/R1B2BNR w kq - 0 11",
+    "has_threat": true,
+    "threat_san": "Bxe4",
+    "threat_uci": "f5e4",
+    "target_squares": [
+      "e4",
+      "d3"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "skewer"
+  },
+  {
+    "id": "td_642169c5a56a",
+    "fen": "r1bqk2r/1p1p1p2/p1nbpnp1/7p/2B1P2P/5N2/PP3PP1/R1BQ1RK1 b kq - 0 11",
+    "has_threat": true,
+    "threat_san": "Qxd6",
+    "threat_uci": "d1d6",
+    "target_squares": [
+      "d6"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_66b925c8cf38",
+    "fen": "6k1/2p2ppp/pnp5/B7/2P3PP/1P2PPR1/r3b2r/3R2K1 b - - 0 30",
+    "has_threat": true,
+    "threat_san": "Rd8#",
+    "threat_uci": "d1d8",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_670777ab3ac3",
+    "fen": "r1b1kr2/ppp3pp/2np4/8/2B1nN2/2B5/PPP2PPP/2KRR3 w q - 0 13",
+    "has_threat": true,
+    "threat_san": "Rxf4",
+    "threat_uci": "f8f4",
+    "target_squares": [
+      "f4"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_67183e9aee9e",
+    "fen": "r3k2r/pb1p1ppp/1b4q1/1Q2P3/8/2NP1PP1/PP4P1/R1B2R1K w kq - 0 17",
+    "has_threat": true,
+    "threat_san": "Qh5#",
+    "threat_uci": "g6h5",
+    "target_squares": [
+      "h1"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_6c68afd56388",
+    "fen": "rnbqkb1r/pp2pppp/3p1n2/2pP4/2P5/8/PP2PPPP/RNBQKBNR w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:A56",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_6ca9dad35242",
+    "fen": "r1bqr1k1/pp1nbpp1/2p5/3n2P1/2BP4/P7/1PQNNPP1/R3K2R b KQ - 0 14",
+    "has_threat": true,
+    "threat_san": "Qh7+",
+    "threat_uci": "c2h7",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_6d677180196a",
+    "fen": "r1bq1rk1/pp1n1ppp/2pbpn2/3p4/2PP4/1PN1PN2/PB3PPP/R2QKB1R w KQ - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D45",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_746fb24fc320",
+    "fen": "r1bqkbnr/pp1ppp1p/2n3p1/2p5/4P1P1/2NP4/PPP2P1P/R1BQKBNR b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B23",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_75cf9767b702",
+    "fen": "r1bqk2r/ppp2ppp/2n5/3Pp3/8/2PP1N2/P1P2PPP/R1BQK2R w KQkq - 0 8",
+    "has_threat": true,
+    "threat_san": "Qxd5",
+    "threat_uci": "d8d5",
+    "target_squares": [
+      "d5"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_76f60062193a",
+    "fen": "r1bqkbnr/pp1npppp/2p5/8/3PN3/8/PPP2PPP/R1BQKBNR w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B17",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_7a46ebc654be",
+    "fen": "8/6k1/1R5p/5p1P/5P1K/6P1/8/r7 w - - 0 58",
+    "has_threat": true,
+    "threat_san": "Rh1#",
+    "threat_uci": "a1h1",
+    "target_squares": [
+      "h4"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_7d5de19893c1",
+    "fen": "4rk2/p4q2/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 b - - 0 44",
+    "has_threat": true,
+    "threat_san": "Ng6+",
+    "threat_uci": "h4g6",
+    "target_squares": [
+      "f8"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_7dba6d73883e",
+    "fen": "rnbq1b1r/pppppk1p/6p1/7Q/4n3/8/PPPP1PPP/RNB1K1NR b KQ - 0 5",
+    "has_threat": true,
+    "threat_san": "Qd5+",
+    "threat_uci": "h5d5",
+    "target_squares": [
+      "e4",
+      "f7"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_7ddd9d719eb3",
+    "fen": "rnbq1rk1/ppp1bppp/8/3p4/2N5/2P3N1/PP1PQPPP/R1B1KB1R w KQ - 0 9",
+    "has_threat": true,
+    "threat_san": "dxc4",
+    "threat_uci": "d5c4",
+    "target_squares": [
+      "c4"
+    ],
+    "source": "puzzle:pins",
+    "motif": "pin"
+  },
+  {
+    "id": "td_7e9b82871964",
+    "fen": "rnb2k1r/pp3pp1/2pqpBQp/3p1B2/P1PP4/5Pb1/1P2P1KP/RN3nNR w - - 0 14",
+    "has_threat": true,
+    "threat_san": "Ne3+",
+    "threat_uci": "f1e3",
+    "target_squares": [
+      "g2"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "fork"
+  },
+  {
+    "id": "td_820d289efd16",
+    "fen": "rn1qkb1r/ppp1pppp/5n2/3p1b2/3P4/4PN2/PPP2PPP/RNBQKB1R w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D04",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_84a207a53e0d",
+    "fen": "2kr2nr/ppp2ppp/3b4/8/3P2bq/2N2N2/PPPPK1PP/R1B1QB1R w - - 0 9",
+    "has_threat": true,
+    "threat_san": "Re8+",
+    "threat_uci": "d8e8",
+    "target_squares": [
+      "e2"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "skewer"
+  },
+  {
+    "id": "td_851d77877488",
+    "fen": "r1b1kbnr/pp3ppp/2N5/8/2pqp3/2N5/PP3PPP/R1BQKB1R w KQkq - 0 9",
+    "has_threat": true,
+    "threat_san": "Qxd1+",
+    "threat_uci": "d4d1",
+    "target_squares": [
+      "d1",
+      "e1"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_8550a7dec0c5",
+    "fen": "6k1/pp6/2p3p1/4P3/P2rPR2/7N/8/2K2b2 w - - 0 44",
+    "has_threat": true,
+    "threat_san": "Bxh3",
+    "threat_uci": "f1h3",
+    "target_squares": [
+      "h3"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_86513205154d",
+    "fen": "r1bqkbnr/1pp2ppp/p1np4/4p3/B1P1P3/5N2/PP1P1PPP/RNBQK2R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C71",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_870e58694906",
+    "fen": "q4r1k/1p3Qpp/1n6/3P2pP/2PP2P1/1P6/2K5/5R2 b - - 0 30",
+    "has_threat": true,
+    "threat_san": "Qxf8+",
+    "threat_uci": "f7f8",
+    "target_squares": [
+      "f8",
+      "h8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_880fa6555c2a",
+    "fen": "r1bqkb1r/p1n2ppp/1p2p3/1p1n4/P2P4/2N2N2/1PP2PPP/R1B1R1K1 w kq - 1 13",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_88c55fda33ed",
+    "fen": "r1bqkbnr/1pp2ppp/p2pp3/3PN3/4P3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6",
+    "has_threat": true,
+    "threat_san": "dxe5",
+    "threat_uci": "d6e5",
+    "target_squares": [
+      "e5"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_89f5602000a2",
+    "fen": "rnbqkb1r/pp3p1p/2p1pnp1/3p4/2PP4/4PN2/PP1N1PPP/R1BQKB1R w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D30",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_8bc203793ed2",
+    "fen": "rnbqk2r/p1pp1ppp/1p2pn2/8/1bPP4/2N1P3/PP2NPPP/R1BQKB1R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:E44",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_8eef8b8fb200",
+    "fen": "r3kb1r/p3pppp/npp1qn2/6N1/3P4/8/PPP1QPPP/RNB2RK1 w kq - 2 10",
+    "has_threat": true,
+    "threat_san": "Qxe2",
+    "threat_uci": "e6e2",
+    "target_squares": [
+      "e2"
+    ],
+    "source": "game:715f5249-a438-47a9-a021-9bff61706088",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_907ba7c0ff0e",
+    "fen": "r4k2/pp6/2p3p1/3pP3/P1PP1p2/5P2/1R1K4/1N1n1bN1 w - - 0 34",
+    "has_threat": true,
+    "threat_san": "Nxb2",
+    "threat_uci": "d1b2",
+    "target_squares": [
+      "b2"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_91943fc6fa95",
+    "fen": "rnbqkbnr/pp1p1ppp/4p3/2p5/4P3/1P3N2/P1PP1PPP/RNBQKB1R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B40",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_947571042da6",
+    "fen": "rnbqkb1r/pp2pppp/2p2n2/3p4/2P5/5NP1/PP1PPPBP/RNBQK2R b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:A11",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_9574d69bbad3",
+    "fen": "4r1k1/4qp2/3p3p/3P1np1/8/2Q5/1P3PPP/R2N1K2 w - - 0 30",
+    "has_threat": true,
+    "threat_san": "Qe2+",
+    "threat_uci": "e7e2",
+    "target_squares": [
+      "f1"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_987480828f28",
+    "fen": "rn1qkbnr/p2ppppp/2p5/1p6/3PP3/2N2b1P/PPPQ1P2/R1B2RK1 w kq - 0 8",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:953bbd54-f545-4dd3-91d5-77ff9b9f1148",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_9af652f3e0a7",
+    "fen": "rnbqk2r/ppp1ppbp/6p1/3n4/3P4/6P1/PP2PPBP/RNBQK1NR w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D71",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_9b2152a7d68e",
+    "fen": "6k1/5ppp/5n2/pp6/4b1rP/5N1Q/Pq2r1P1/3R2RK b - - 0 33",
+    "has_threat": true,
+    "threat_san": "Rd8+",
+    "threat_uci": "d1d8",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_9e1d7e6c5982",
+    "fen": "r2qkbnr/1ppb1p1p/p1np2p1/4p3/B2PP3/2P2N2/PP3PPP/RNBQK2R w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C76",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_9fd5cb619f2e",
+    "fen": "r1b1k1nr/1p1p1ppp/p1n1p3/1qb5/4P3/1P3Q2/P1PB1PPP/R3KB1R b KQkq - 0 11",
+    "has_threat": true,
+    "threat_san": "Bxb5",
+    "threat_uci": "f1b5",
+    "target_squares": [
+      "b5"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "skewer"
+  },
+  {
+    "id": "td_a14aab43922b",
+    "fen": "r1bqkbnr/p4ppp/np2p3/1p1p4/3PP3/2N2N2/PPP2PPP/R1BQ1RK1 w kq - 2 8",
+    "has_threat": true,
+    "threat_san": "b4",
+    "threat_uci": "b5b4",
+    "target_squares": [
+      "c3"
+    ],
+    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
+    "motif": "tactic"
+  },
+  {
+    "id": "td_a1ecdafdb1cc",
+    "fen": "5k2/p2r3p/1p4pP/3r1q2/4R3/2P5/PP3PQ1/K3R3 w - - 0 33",
+    "has_threat": true,
+    "threat_san": "Rd1+",
+    "threat_uci": "d5d1",
+    "target_squares": [
+      "a1"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_a652edeb3dd0",
+    "fen": "rnbq1b1r/1pp1kpp1/3p1n2/p3p2p/3PPP2/2N5/PPP1Q1PP/R1B1KBNR b KQ - 0 7",
+    "has_threat": true,
+    "threat_san": "fxe5",
+    "threat_uci": "f4e5",
+    "target_squares": [
+      "e5",
+      "f6"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "capture"
+  },
+  {
+    "id": "td_a6fae54edf39",
+    "fen": "rnbqkbnr/1p1p1ppp/4p3/pB6/4P3/2p2N2/PPP2PPP/R1BQK2R w KQkq - 0 7",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:1198f925-fc20-4589-adf5-336d6701ac8d",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_aab5f18bc561",
+    "fen": "2q3k1/4br2/6pQ/1p1n2p1/7P/1P4P1/1B2PP2/6K1 b - - 0 28",
+    "has_threat": true,
+    "threat_san": "Qh8#",
+    "threat_uci": "h6h8",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_aafebbb17dd8",
+    "fen": "r1q1kb1r/p3pppp/npp2n2/6N1/3P4/8/PPP1QPPP/RNB1K2R w KQkq - 0 9",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:715f5249-a438-47a9-a021-9bff61706088",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_abb007cf8dd4",
+    "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR w KQkq - 0 2",
+    "has_threat": true,
+    "threat_san": "Qh4#",
+    "threat_uci": "d8h4",
+    "target_squares": [
+      "e1"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "mate"
+  },
+  {
+    "id": "td_abb7990c66cb",
+    "fen": "1rbqrbk1/5pp1/p1np1B1p/1pp1p3/4P3/2PP1NPP/PPN1QPB1/R3R1K1 w - - 0 15",
+    "has_threat": true,
+    "threat_san": "Qxf6",
+    "threat_uci": "d8f6",
+    "target_squares": [
+      "f6"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_ac477bd321c4",
+    "fen": "rnbq1rk1/p4ppp/1p2pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:E53",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_af8a71bd096c",
+    "fen": "r1bqkbnr/pppp1ppp/8/4p3/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "exd4",
+    "threat_uci": "e5d4",
+    "target_squares": [
+      "d4"
+    ],
+    "source": "puzzle:pins",
+    "motif": "pin"
+  },
+  {
+    "id": "td_b01b691328bd",
+    "fen": "rnbqkbnr/1p1p1ppp/2p1p3/p7/3P4/2N2N2/PPP1PPPP/R1BQKB1R w KQkq - 0 4",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:acc722a1-987a-4a41-babf-25e11d8ca0a0",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_b2dd3af46dff",
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/3PP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "exd4",
+    "threat_uci": "e5d4",
+    "target_squares": [
+      "d4",
+      "c3"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "capture"
+  },
+  {
+    "id": "td_b30211a9a9ac",
+    "fen": "2k2bnr/ppp1pppp/2n5/q2N4/6b1/5N2/PP1BPPPP/R2QKB1R w KQ - 0 8",
+    "has_threat": true,
+    "threat_san": "Qxd5",
+    "threat_uci": "a5d5",
+    "target_squares": [
+      "d5"
+    ],
+    "source": "puzzle:forks",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_b3f7b2195969",
+    "fen": "rnbqkb1r/pp2pppp/8/2PpP3/1pB5/P7/1B1P1PPP/RN1QK1NR w KQkq - 0 8",
+    "has_threat": true,
+    "threat_san": "dxc4",
+    "threat_uci": "d5c4",
+    "target_squares": [
+      "c4"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_b817990c54fb",
+    "fen": "r1bq1b1r/pppkp1p1/2npp1B1/6p1/3P2n1/8/PPP2PPP/RNBQK2R b KQ - 0 9",
+    "has_threat": true,
+    "threat_san": "Qxg4",
+    "threat_uci": "d1g4",
+    "target_squares": [
+      "g4"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_b846617441a8",
+    "fen": "rnbqk1nr/ppp2ppp/8/3Pp3/2B5/2P5/PP1P1KPP/RNBQ2NR w kq - 0 5",
+    "has_threat": true,
+    "threat_san": "Qh4+",
+    "threat_uci": "d8h4",
+    "target_squares": [
+      "f2",
+      "c4"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_b87c6c74b3ad",
+    "fen": "4qr2/pR4pk/2b2p1p/4pPP1/3bB3/3P3Q/P1r4P/4BR1K b - - 0 25",
+    "has_threat": true,
+    "threat_san": "Qxh6+",
+    "threat_uci": "h3h6",
+    "target_squares": [
+      "h6",
+      "h7"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_b87ddee32286",
+    "fen": "rnbqkbnr/pp3ppp/4p3/2ppP3/3P4/2P5/PP3PPP/RNBQKBNR b KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C02",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_b88cad1b1a52",
+    "fen": "4rk2/pp6/2p3p1/4P3/P2Pnp2/5P2/5R2/2K2bN1 w - - 0 41",
+    "has_threat": true,
+    "threat_san": "Nxf2",
+    "threat_uci": "e4f2",
+    "target_squares": [
+      "f2"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_bb0c618826bc",
+    "fen": "r1bqkb1r/pp2pppp/2n2n2/2pp4/3P4/5NP1/PPP1PPBP/RNBQ1RK1 b kq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:A08",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_bcd8e7ad8b13",
+    "fen": "1R6/6kp/3p1pp1/2r1p3/PP6/8/2r2PPP/1R4K1 w - - 0 30",
+    "has_threat": true,
+    "threat_san": "Rc1+",
+    "threat_uci": "c2c1",
+    "target_squares": [
+      "b1",
+      "g1"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_c006f4aa4cfe",
+    "fen": "r1bqkb1r/p1n2ppp/1p2pn2/1p1p4/3PP3/2N2N2/PPPQ1PPP/R1B1R1K1 w kq - 6 10",
+    "has_threat": true,
+    "threat_san": "dxe4",
+    "threat_uci": "d5e4",
+    "target_squares": [
+      "e4",
+      "f3"
+    ],
+    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
+    "motif": "capture"
+  },
+  {
+    "id": "td_c04bccc9d67e",
+    "fen": "rnbqk1nr/ppp2ppp/8/2bPp3/2B5/2P5/PP1P1PPP/RNBQK1NR w KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "Bxf2+",
+    "threat_uci": "c5f2",
+    "target_squares": [
+      "f2",
+      "e1"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_c0ff3768e4ee",
+    "fen": "rn1qkb1r/pp3pp1/2p1p3/1P6/P3b3/8/2PPQP1P/R1B1K1NR b KQkq - 0 12",
+    "has_threat": true,
+    "threat_san": "Qxe4",
+    "threat_uci": "e2e4",
+    "target_squares": [
+      "e4"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_c5580d0f50e6",
+    "fen": "rn1qr1k1/1p3ppp/2p2b2/p2p4/3P4/2N2N2/PPP1QPPP/2KRR3 b - - 0 13",
+    "has_threat": true,
+    "threat_san": "Qxe8+",
+    "threat_uci": "e2e8",
+    "target_squares": [
+      "e8",
+      "g8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_c5f18e501008",
+    "fen": "2r2nk1/p5pp/bp2p3/3pP1q1/3P4/1P3QP1/P2N2B1/5RK1 b - - 0 24",
+    "has_threat": true,
+    "threat_san": "Qf7+",
+    "threat_uci": "f3f7",
+    "target_squares": [
+      "g8"
+    ],
+    "source": "puzzle:back-rank",
+    "motif": "back-rank"
+  },
+  {
+    "id": "td_c5f201ebd1d0",
+    "fen": "r1bqk2r/pp2ppbp/6p1/3PB2n/2P5/2N5/PP3PP1/R2QKBNR w KQkq - 0 11",
+    "has_threat": true,
+    "threat_san": "Bxe5",
+    "threat_uci": "g7e5",
+    "target_squares": [
+      "e5"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_c6f6f2db4b63",
+    "fen": "rn1qkbnr/pppb1ppp/3p4/8/3QP3/5N2/PPP2PPP/RNB1KB1R w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C41",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_c84abf4d3ef5",
+    "fen": "8/8/8/8/1Q6/5NPP/5PK1/2k5 b - - 0 74",
+    "has_threat": true,
+    "threat_san": "Qc3+",
+    "threat_uci": "b4c3",
+    "target_squares": [
+      "c1"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "mate"
+  },
+  {
+    "id": "td_c8594e657b2d",
+    "fen": "rnb1kb1r/pp2qppp/5n2/3p4/3p4/2N5/PPP1NPPP/R1BQKB1R b KQkq - 0 8",
+    "has_threat": true,
+    "threat_san": "Qxd4",
+    "threat_uci": "d1d4",
+    "target_squares": [
+      "d4"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_cb1eec004a75",
+    "fen": "rn1qkb1r/pbpp1ppp/4p3/1p6/3PN3/2P2N2/PP3PPP/R1BQKB1R w KQkq - 0 6",
+    "has_threat": true,
+    "threat_san": "Bxe4",
+    "threat_uci": "b7e4",
+    "target_squares": [
+      "e4"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_cb267fc5ee51",
+    "fen": "rnb1kb1r/pp2p2p/1n1q1pp1/6N1/3p4/1BP5/PP3PPP/RNBQK2R b KQkq - 0 10",
+    "has_threat": true,
+    "threat_san": "Nf7",
+    "threat_uci": "g5f7",
+    "target_squares": [
+      "d6",
+      "h8"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_cc520a8fc5fb",
+    "fen": "rnb1kb1r/ppp4p/5qp1/3Q4/1PN1p3/8/P1PP1PPP/RN2KB1R w KQkq - 0 9",
+    "has_threat": true,
+    "threat_san": "Qxa1",
+    "threat_uci": "f6a1",
+    "target_squares": [
+      "a1",
+      "b1"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_ccff81007ae4",
+    "fen": "rnbq1rk1/pp2bppp/8/6B1/4p3/3QPN2/PP3PPP/R3KB1R b KQ - 0 11",
+    "has_threat": true,
+    "threat_san": "Qxd8",
+    "threat_uci": "d3d8",
+    "target_squares": [
+      "d8",
+      "e7",
+      "c8"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_cd3c1279eddb",
+    "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4",
+    "has_threat": true,
+    "threat_san": "Qxf7#",
+    "threat_uci": "h5f7",
+    "target_squares": [
+      "e8"
+    ],
+    "source": "puzzle:opening-traps",
+    "motif": "mate"
+  },
+  {
+    "id": "td_cd4e3e7e1784",
+    "fen": "r1q1kb1r/p1p1pppp/np3n2/6N1/3PQ3/8/PPP2PPP/RNB1K2R w KQkq - 1 8",
+    "has_threat": true,
+    "threat_san": "Nxe4",
+    "threat_uci": "f6e4",
+    "target_squares": [
+      "e4"
+    ],
+    "source": "game:715f5249-a438-47a9-a021-9bff61706088",
+    "motif": "capture"
+  },
+  {
+    "id": "td_cd63b5c8313d",
+    "fen": "r1b1k2r/pp3pp1/2n1p2p/q3N3/2B3PP/2N1Q3/PP3P2/2KR3R w kq - 0 15",
+    "has_threat": true,
+    "threat_san": "Qxe5",
+    "threat_uci": "a5e5",
+    "target_squares": [
+      "e5"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_cf13f0eae940",
+    "fen": "r1bq1rk1/1p1nbpp1/2pp1n1p/p7/P2pP2N/2NBB2P/1PP2PP1/R2Q1RK1 b - - 0 11",
+    "has_threat": true,
+    "threat_san": "Bxd4",
+    "threat_uci": "e3d4",
+    "target_squares": [
+      "d4"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_d32a1946b7c5",
+    "fen": "r1bq1rk1/ppppnppp/3b4/1B6/3nP3/8/PPP2PPP/RNBQR1K1 b - - 0 8",
+    "has_threat": true,
+    "threat_san": "Qxd4",
+    "threat_uci": "d1d4",
+    "target_squares": [
+      "d4"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_d54962d936af",
+    "fen": "r1bqkb1r/ppp2ppp/1nn5/4p3/8/2N2NP1/PP1PPPBP/R1BQK2R w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:A29",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_d6220b19a4ea",
+    "fen": "rn1q1rk1/pbp2ppp/5n2/2b1p3/4P3/1QP5/PP1P1PPP/RNB1K1NR b KQ - 0 7",
+    "has_threat": true,
+    "threat_san": "Qxb7",
+    "threat_uci": "b3b7",
+    "target_squares": [
+      "b7",
+      "a8"
+    ],
+    "source": "puzzle:forks",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_dfaed4a24d60",
+    "fen": "rnbqkbnr/p4ppp/1p2p3/1p1p4/3PP3/2N2N2/PPP2PPP/R1BQK2R w KQkq - 0 7",
+    "has_threat": true,
+    "threat_san": "b4",
+    "threat_uci": "b5b4",
+    "target_squares": [
+      "c3"
+    ],
+    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
+    "motif": "tactic"
+  },
+  {
+    "id": "td_e001f3220e56",
+    "fen": "rnbqkbnr/1p1p1pp1/4p3/p6p/2B1P3/2p2N2/PPP2PPP/R1BQK2R w KQkq - 0 8",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:1198f925-fc20-4589-adf5-336d6701ac8d",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_e0621949d647",
+    "fen": "2kr3r/ppp2ppp/2n5/2q1p2b/4n3/P1BPQNPP/1PP2PB1/R4RK1 w - - 0 14",
+    "has_threat": true,
+    "threat_san": "Qxe3",
+    "threat_uci": "c5e3",
+    "target_squares": [
+      "e3"
+    ],
+    "source": "puzzle:pins",
+    "motif": "pin"
+  },
+  {
+    "id": "td_e27f6a468656",
+    "fen": "rnb2k1r/pp4p1/2p1pBpp/3p1B2/P1PPP3/5Pq1/1P6/RN3KNR w - - 0 17",
+    "has_threat": true,
+    "threat_san": "gxf6",
+    "threat_uci": "g7f6",
+    "target_squares": [
+      "f6"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_e579df002ff8",
+    "fen": "rnbq1rk1/p1p4p/1p1bp1p1/3pn3/5B1P/3BP1Q1/PPP2PP1/RN2K2R b KQ - 0 12",
+    "has_threat": true,
+    "threat_san": "Bxe5",
+    "threat_uci": "f4e5",
+    "target_squares": [
+      "e5"
+    ],
+    "source": "puzzle:skewers",
+    "motif": "skewer"
+  },
+  {
+    "id": "td_e71520aa60b3",
+    "fen": "r1b1k1nr/pp2p2p/2q1Npp1/2n1p3/2B5/2N3B1/PPPR1PPP/2K4R b kq - 0 15",
+    "has_threat": true,
+    "threat_san": "Rd8+",
+    "threat_uci": "d2d8",
+    "target_squares": [
+      "e8"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_e7f20417188b",
+    "fen": "r3kb1r/ppp1pppp/2n2n2/q7/2B5/2N2b1P/PPPP1PP1/R1BQ1RK1 b kq - 0 8",
+    "has_threat": true,
+    "threat_san": "Qxf3",
+    "threat_uci": "d1f3",
+    "target_squares": [
+      "f3"
+    ],
+    "source": "puzzle:forks",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_eafe0090ae4f",
+    "fen": "rnb1k2b/pp3p2/3p4/6pn/2BPqp2/5N2/PPP3P1/R1BQ1K2 b q - 0 14",
+    "has_threat": true,
+    "threat_san": "Bxf7+",
+    "threat_uci": "c4f7",
+    "target_squares": [
+      "f7",
+      "h5",
+      "e8"
+    ],
+    "source": "puzzle:forks",
+    "motif": "fork"
+  },
+  {
+    "id": "td_ebcfb90eb061",
+    "fen": "2kr1b1r/p1p2pp1/2pqN3/7p/6n1/2NPB3/PPP2PPP/R2Q1RK1 w - - 0 13",
+    "has_threat": true,
+    "threat_san": "Qxh2#",
+    "threat_uci": "d6h2",
+    "target_squares": [
+      "g1"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_f197efead96c",
+    "fen": "rnb1kbnr/pp2pppp/2pq4/8/3P4/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:B01",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_f4373d21fbc4",
+    "fen": "Q7/8/3B4/2p5/1rkn4/K7/8/8 w - - 0 54",
+    "has_threat": true,
+    "threat_san": "Nb5+",
+    "threat_uci": "d4b5",
+    "target_squares": [
+      "a3",
+      "d6"
+    ],
+    "source": "puzzle:checkmate-patterns",
+    "motif": "mate"
+  },
+  {
+    "id": "td_f4c21656bce9",
+    "fen": "4rk2/pp6/2p3p1/4P3/P1pP1p2/2N2P1N/1R1K4/3n1b2 w - - 0 36",
+    "has_threat": true,
+    "threat_san": "Nxb2",
+    "threat_uci": "d1b2",
+    "target_squares": [
+      "b2"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_f578d8e92127",
+    "fen": "r2k1b1r/p1N1ppp1/1pp2n2/7p/1nQP4/8/PPP2PPP/RNB2RK1 w - - 4 13",
+    "has_threat": true,
+    "threat_san": "Kxc7",
+    "threat_uci": "d8c7",
+    "target_squares": [
+      "c7"
+    ],
+    "source": "game:715f5249-a438-47a9-a021-9bff61706088",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_f67dce1cc390",
+    "fen": "rnbq1rk1/ppp1ppbp/5np1/3p4/2PP1B2/2N1P3/PP3PPP/2RQKBNR b K - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:D83",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_f68638addadf",
+    "fen": "rnbqkbnr/pp3ppp/2p1p3/3p4/3PP3/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 0 5",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_f728882b3df3",
+    "fen": "rnbqkbnr/1p1ppppp/8/p1p5/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "game:1198f925-fc20-4589-adf5-336d6701ac8d",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_f952a2cc9dcb",
+    "fen": "r1bq1rk1/pppn1pbp/3p1np1/4p3/2PP4/2N2NP1/PP2PPBP/R1BQ1RK1 w - - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:E67",
+    "motif": "quiet"
+  },
+  {
+    "id": "td_f9de476aaeb1",
+    "fen": "4kbnr/1p2pp1p/p1p2np1/2P1R3/1P3N2/2NP2P1/P2B1P1P/R5Kb b k - 0 19",
+    "has_threat": true,
+    "threat_san": "Kxh1",
+    "threat_uci": "g1h1",
+    "target_squares": [
+      "h1"
+    ],
+    "source": "puzzle:from-games",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_fe722aa6c16e",
+    "fen": "r1b1kbnr/pppp1ppp/2n5/8/7N/1PN5/PBPPP1pP/R2QKB1R w KQkq - 0 7",
+    "has_threat": true,
+    "threat_san": "gxh1=Q",
+    "threat_uci": "g2h1q",
+    "target_squares": [
+      "h1"
+    ],
+    "source": "puzzle:pins",
+    "motif": "hanging"
+  },
+  {
+    "id": "td_fe77467597db",
+    "fen": "r1bqkbnr/1pp2ppp/p1np4/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 0 1",
+    "has_threat": false,
+    "threat_san": null,
+    "threat_uci": null,
+    "target_squares": [],
+    "source": "opening:C72",
+    "motif": "quiet"
+  }
+]
