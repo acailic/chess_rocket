@@ -1072,10 +1072,16 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
         except Exception:
             pass
 
-        # Legacy coaching_tip from game_state (set by MCP send_tip): always
-        # carry it into the feed so MCP tips are always visible.
+        # coaching_tip set by MCP send_tip (source "mcp") is kept in the feed.
+        # Auto-generated English tips from the previous move are not carried:
+        # the Serbian after_move message replaces them.
         gs_tip = game_state.get("coaching_tip")
-        if gs_tip and isinstance(gs_tip, dict) and gs_tip.get("message"):
+        if (
+            gs_tip
+            and isinstance(gs_tip, dict)
+            and gs_tip.get("message")
+            and gs_tip.get("source") == "mcp"
+        ):
             coach_messages.append(_coaching_tip_to_message(gs_tip, ply_index))
 
         # Phase remarks
@@ -1185,6 +1191,21 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
             engine_facts = _describe_move(board_before_engine, engine_move_applied)
             try:
                 threat = _find_threats(board)
+                # Enrich threat dict with the target piece name (Serbian conv.)
+                if (
+                    threat
+                    and threat.get("has_threat")
+                    and not threat.get("mate_threat", False)
+                ):
+                    _tgts = threat.get("target_squares", [])
+                    if _tgts:
+                        try:
+                            _tsq = chess.parse_square(_tgts[0])
+                            _tp = board.piece_at(_tsq)
+                            if _tp:
+                                threat["target_piece"] = chess.PIECE_NAMES[_tp.piece_type]
+                        except Exception:
+                            pass
             except Exception:
                 threat = None
             engine_msg = voice.engine_move(  # type: ignore[union-attr]
@@ -1196,7 +1217,15 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
 
         if critical_lines:
             try:
-                critical = _critical_moment(board, critical_lines, None)
+                # Player's eval at their previous turn (pawns → cp). Without
+                # it "opportunity" would fire on every move once ahead.
+                _prev_eval = game_state.get("eval_score")
+                prev_cp = (
+                    round(_prev_eval * 100)
+                    if isinstance(_prev_eval, (int, float))
+                    else None
+                )
+                critical = _critical_moment(board, critical_lines, prev_cp)
                 if critical:
                     before_msg = voice.before_move(  # type: ignore[union-attr]
                         critical, ply_index + 1

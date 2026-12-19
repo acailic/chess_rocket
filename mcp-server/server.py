@@ -641,7 +641,7 @@ def send_tip(game_id: str, message: str, tip_type: str = "teach") -> dict:
     if tip_type not in valid_types:
         return {"error": f"Invalid tip_type: {tip_type}. Must be one of {valid_types}"}
 
-    game["coaching_tip"] = {"message": message, "type": tip_type}
+    game["coaching_tip"] = {"message": message, "type": tip_type, "source": "mcp"}
 
     state = _build_game_state(game_id, game)
     _sync_game_json(state)

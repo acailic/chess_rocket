@@ -55,6 +55,30 @@ _BACK_RANK: dict[chess.Color, chess.Bitboard] = {
 # ---------------------------------------------------------------------------
 
 
+
+def _hanging(board: chess.Board, color: chess.Color) -> list[dict]:
+    """Pieces of ``color`` (not the king) attacked and undefended, or attacked
+    by a lower-valued piece."""
+    out: list[dict] = []
+    for sq in chess.SQUARES:
+        p = board.piece_at(sq)
+        if p is None or p.color != color or p.piece_type == chess.KING:
+            continue
+        attackers = board.attackers(not color, sq)
+        if not attackers:
+            continue
+        value = _PIECE_VALUES.get(p.piece_type, 0)
+        cheaper = any(
+            _PIECE_VALUES.get(board.piece_at(a).piece_type, 0) < value
+            for a in attackers
+            if board.piece_at(a)
+        )
+        if not board.attackers(color, sq) or cheaper:
+            out.append(
+                {"square": chess.square_name(sq), "piece": chess.PIECE_NAMES[p.piece_type]}
+            )
+    return out
+
 def describe_move(board_before: chess.Board, move: chess.Move) -> dict:
     """Describe a move in terms of tactical and strategic facts.
 
@@ -139,37 +163,15 @@ def describe_move(board_before: chess.Board, move: chess.Move) -> dict:
                 )
 
     # Hangs: mover's pieces that are after the move undefended or attacked by
-    # a lower-value piece.
-    hangs: list[dict] = []
-    for sq in chess.SQUARES:
-        p = board_after.piece_at(sq)
-        if p is None or p.color != mover_color:
-            continue
-        if p.piece_type == chess.KING:
-            # King is always technically "in danger" if checked; skip for hang
-            continue
-        attackers_bb = board_after.attackers(enemy_color, sq)
-        if not attackers_bb:
-            continue
-        defenders_bb = board_after.attackers(mover_color, sq)
-        piece_val = _PIECE_VALUES.get(p.piece_type, 0)
-        if not defenders_bb:
-            # Undefended and attacked
-            hangs.append(
-                {"square": chess.square_name(sq), "piece": chess.PIECE_NAMES[p.piece_type]}
-            )
-        else:
-            # Attacked by a lower-value piece?
-            for atk_sq in chess.SquareSet(attackers_bb):
-                atk_p = board_after.piece_at(atk_sq)
-                if atk_p and _PIECE_VALUES.get(atk_p.piece_type, 0) < piece_val:
-                    hangs.append(
-                        {
-                            "square": chess.square_name(sq),
-                            "piece": chess.PIECE_NAMES[p.piece_type],
-                        }
-                    )
-                    break
+    # a lower-value piece. "new" is False for a piece that was already en prise
+    # before the move (and did not move), so the coach does not blame this move.
+    before = {h["square"] for h in _hanging(board_before, mover_color)}
+    moved_to = chess.square_name(move.to_square)
+    hangs = [
+        dict(h, new=not (h["square"] in before and h["square"] != moved_to))
+        for h in _hanging(board_after, mover_color)
+    ]
+    hangs.sort(key=lambda h: not h["new"])
 
     # Allows mate: does the opponent have a forced mate in 1 after this move?
     allows_mate = False

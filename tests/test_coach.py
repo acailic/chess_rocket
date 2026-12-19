@@ -250,3 +250,26 @@ def test_summary_win_for_black():
 
     result = game_summary([], "0-1", "black")
     assert result["outcome"] == "win"
+
+
+def test_hangs_marks_already_hanging_piece_as_not_new():
+    """A piece that was already en prise before the move is flagged new=False."""
+    from scripts.coach import describe_move
+
+    board = chess.Board()
+    for san in ["e4", "c6", "Nf3", "d5", "Bc4", "a5"]:
+        board.push_san(san)
+    facts = describe_move(board, board.parse_san("O-O"))
+    c4 = [h for h in facts["hangs"] if h["square"] == "c4"]
+    assert c4 and c4[0]["new"] is False
+
+
+def test_hangs_new_piece_first():
+    from scripts.coach import describe_move
+
+    board = chess.Board()
+    for san in ["e4", "c6", "Nf3", "d5"]:
+        board.push_san(san)
+    facts = describe_move(board, board.parse_san("Bc4"))
+    assert facts["hangs"][0]["square"] == "c4"
+    assert facts["hangs"][0]["new"] is True

@@ -986,6 +986,71 @@
   .coach-tip.type-info { background: rgba(33, 150, 243, 0.08); border-left: 3px solid var(--blue); }
   .coach-tip-icon { margin-right: 6px; font-weight: 700; }
 
+  /* Coach feed */
+  .coach-feed {
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 320px; overflow-y: auto;
+    padding: 4px 0 4px 0;
+    scroll-behavior: smooth;
+  }
+  .coach-feed-empty { color: var(--text-dim); font-style: italic; font-size: 0.85rem; }
+  .coach-feed-off {
+    color: var(--text-dim); font-size: 0.85rem;
+    padding: 6px 10px; border-radius: var(--radius-sm);
+    background: rgba(255,255,255,0.03); border-left: 3px solid var(--surface3);
+  }
+  .coach-bubble {
+    display: flex; gap: 8px; align-items: flex-start;
+    animation: fadeSlideIn 0.3s ease;
+  }
+  .coach-bubble-avatar {
+    width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+    background: var(--surface3); display: flex; align-items: center;
+    justify-content: center; font-size: 0.95rem; margin-top: 2px;
+  }
+  .coach-bubble-body { flex: 1; min-width: 0; }
+  .coach-bubble-text {
+    font-size: 0.84rem; line-height: 1.5;
+    padding: 7px 10px; border-radius: var(--radius-sm);
+    word-break: break-word;
+  }
+  .coach-bubble.type-info .coach-bubble-text { background: rgba(33,150,243,0.08); border-left: 3px solid var(--blue); }
+  .coach-bubble.type-praise .coach-bubble-text { background: rgba(76,175,80,0.08); border-left: 3px solid var(--green); }
+  .coach-bubble.type-warn .coach-bubble-text { background: rgba(255,152,0,0.08); border-left: 3px solid var(--orange); }
+  .coach-bubble.type-teach .coach-bubble-text { background: rgba(240,85,114,0.08); border-left: 3px solid var(--accent); }
+  .coach-bubble.type-question .coach-bubble-text { background: rgba(156,39,176,0.08); border-left: 3px solid #9c27b0; }
+  .coach-bubble.type-summary .coach-bubble-text { background: rgba(0,188,212,0.08); border-left: 3px solid #00bcd4; }
+  .coach-bubble-actions { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .coach-action-btn {
+    padding: 3px 10px; border-radius: 10px; font-size: 0.78rem; cursor: pointer;
+    background: var(--surface3); color: var(--text); border: 1px solid var(--surface3);
+    transition: all 0.15s;
+  }
+  .coach-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .coach-action-btn.undo-action { border-color: rgba(244,67,54,0.3); color: var(--red, #f44336); }
+  .coach-action-btn.undo-action:hover { background: rgba(244,67,54,0.1); }
+  .coach-action-btn.hint-action { border-color: rgba(33,150,243,0.3); color: var(--blue); }
+  .coach-action-btn.hint-action:hover { background: rgba(33,150,243,0.1); }
+  .coach-reveal-btn {
+    margin-top: 5px; padding: 3px 10px; border-radius: 10px; font-size: 0.78rem; cursor: pointer;
+    background: rgba(156,39,176,0.08); color: #9c27b0;
+    border: 1px solid rgba(156,39,176,0.3); transition: all 0.15s; display: inline-block;
+  }
+  .coach-reveal-btn:hover { background: rgba(156,39,176,0.15); }
+  .coach-reveal-text {
+    margin-top: 5px; font-size: 0.82rem; color: var(--text-dim);
+    padding: 4px 8px; background: rgba(255,255,255,0.03);
+    border-radius: var(--radius-sm); border-left: 2px solid rgba(156,39,176,0.4);
+  }
+  .coach-mode-selector { display: flex; gap: 4px; margin-top: 2px; }
+  .coach-mode-btn {
+    flex: 1; padding: 4px 6px; border-radius: var(--radius-sm); font-size: 0.75rem;
+    cursor: pointer; border: 1px solid var(--surface3); background: var(--surface2);
+    color: var(--text-dim); transition: all 0.15s; text-align: center;
+  }
+  .coach-mode-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .coach-mode-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
   /* Opening Principle Checklist panel */
   .principles-panel {
     border-left-color: var(--panel-border-opening) !important;
@@ -2023,10 +2088,16 @@
       <div id="opening-display"><span class="out-of-book">Starting position</span></div>
     </div>
     <div class="panel coach-panel" data-panel-id="coach" id="coach-panel">
-      <h2>Coach</h2>
-      <div id="coach-message"><span class="coach-empty">Tips will appear here during the game</span></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <h2 style="margin:0;">Coach</h2>
+      </div>
+      <!-- Legacy element kept for visual-feedback mutation observer — hidden -->
+      <div id="coach-message" style="display:none;"></div>
       <div id="undo-retry-wrap" style="display:none;">
         <button class="undo-retry-btn" id="undo-retry-btn">&#8617; Take Back &amp; Try Again</button>
+      </div>
+      <div id="coach-feed" class="coach-feed">
+        <span class="coach-feed-empty">Saveti će se pojaviti tokom partije</span>
       </div>
             <button class="thinking-btn" id="thinking-coach-btn">&#9889; How should I think here?</button>
       <div class="thinking-output" id="thinking-coach-output" style="display:none;"></div>
@@ -2303,6 +2374,14 @@
       <label class="toggle-switch"><input type="checkbox" data-panel="coach" checked><span class="toggle-slider"></span></label>
     </div>
     <div class="settings-row">
+      <span class="settings-label">Trener<small>Koliko saveta prikazati</small></span>
+      <div class="coach-mode-selector" id="coach-mode-selector">
+        <button class="coach-mode-btn" data-mode="on">Uključen</button>
+        <button class="coach-mode-btn" data-mode="quiet">Tiši</button>
+        <button class="coach-mode-btn" data-mode="off">Isključen</button>
+      </div>
+    </div>
+    <div class="settings-row">
       <span class="settings-label">Material Balance<small>Piece values &amp; captured</small></span>
       <label class="toggle-switch"><input type="checkbox" data-panel="material" checked><span class="toggle-slider"></span></label>
     </div>
@@ -2401,6 +2480,7 @@
   let learningProgress = null;
   let curriculumData = null;
   let srsData = null;
+  let coachFeedRendered = new Set(); // IDs already rendered in the feed
 
 
   // === STOCKFISH WASM ENGINE ===
@@ -2727,6 +2807,7 @@
       activeMoveEl = null;
       viewingHistoricalPly = -1;
       lastFen = null;
+      resetCoachFeed();
       // Clear thinking coach output
       var tcOutput = document.getElementById('thinking-coach-output');
       if (tcOutput) tcOutput.style.display = 'none';
@@ -2777,6 +2858,7 @@
       // Clear board state to force refresh
       lastFen = null;
       gameActive = false;
+      resetCoachFeed();
       // Trigger immediate poll
       poll();
     } catch (e) {
@@ -5034,6 +5116,7 @@
         clearArrows();
         if (ntBtn) ntBtn.disabled = false;
         if (skipBtn) skipBtn.disabled = false;
+        showPendingCoachReveals();
       }, 2500);
     } catch (e) {
       if (feedback) feedback.textContent = 'Error — moves unblocked.';
@@ -5052,6 +5135,7 @@
     clearDrillHighlights();
     var panel = document.getElementById('threat-check-panel');
     if (panel) panel.style.display = 'none';
+    showPendingCoachReveals();
   }
 
   function initThreatModule() {
@@ -5101,6 +5185,15 @@
         drillBestStreak = stats.best_streak || 0;
       }
     }).catch(function () {});
+
+    // Coach mode selector buttons
+    document.querySelectorAll('.coach-mode-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        coachModeSet(btn.dataset.mode);
+        updateCoachModeUI();
+      });
+    });
+    updateCoachModeUI();
   }
 
   // === DAILY LEARNING MISSION (guided session) ===
@@ -6119,6 +6212,201 @@
     return html;
   }
 
+  // --- Coach Feed ---
+
+  function coachModeGet() {
+    try { return localStorage.getItem('coachMode') || 'on'; } catch(e) { return 'on'; }
+  }
+
+  function coachModeSet(mode) {
+    try { localStorage.setItem('coachMode', mode); } catch(e) {}
+  }
+
+  function updateCoachModeUI() {
+    var mode = coachModeGet();
+    document.querySelectorAll('.coach-mode-btn').forEach(function(btn) {
+      btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    var feed = document.getElementById('coach-feed');
+    if (!feed) return;
+    if (mode === 'off') {
+      feed.querySelectorAll('.coach-bubble').forEach(function(b) { b.style.display = 'none'; });
+      if (!document.getElementById('coach-feed-off-notice')) {
+        var offNotice = document.createElement('div');
+        offNotice.id = 'coach-feed-off-notice';
+        offNotice.className = 'coach-feed-off';
+        offNotice.textContent = 'Trener je isključen.';
+        feed.insertBefore(offNotice, feed.firstChild);
+      }
+    } else {
+      var offNotice2 = document.getElementById('coach-feed-off-notice');
+      if (offNotice2) offNotice2.remove();
+      feed.querySelectorAll('.coach-bubble').forEach(function(b) {
+        var priority = b.dataset.priority;
+        b.style.display = (mode === 'quiet' && priority !== 'high') ? 'none' : '';
+      });
+    }
+  }
+
+  function resetCoachFeed() {
+    coachFeedRendered = new Set();
+    var feed = document.getElementById('coach-feed');
+    if (feed) {
+      feed.innerHTML = '<span class="coach-feed-empty">Saveti će se pojaviti tokom partije</span>';
+    }
+  }
+
+  function showPendingCoachReveals() {
+    document.querySelectorAll('.coach-bubble[data-reveal-pending="true"]').forEach(function(bubble) {
+      bubble.dataset.revealPending = 'false';
+      var revealBtn = bubble.querySelector('.coach-reveal-btn');
+      if (revealBtn) revealBtn.style.display = '';
+    });
+  }
+
+  async function fetchCoachHint(btn) {
+    if (btn) { btn.disabled = true; }
+    try {
+      var resp = await fetch('/api/coach/hint');
+      if (resp.ok) {
+        var data = await resp.json();
+        if (data.from_square) { highlightHintSquare(data.from_square); }
+      }
+    } catch(e) {}
+    if (btn) { btn.disabled = false; }
+  }
+
+  function highlightHintSquare(sq) {
+    clearDrillHighlights();
+    highlightDrillSquares([sq], '#2196f3');
+    setTimeout(clearDrillHighlights, 3000);
+    if (typeof boardMode3D !== 'undefined' && boardMode3D && board && board.highlightSquare) {
+      try { board.highlightSquare(sq, '#2196f3'); } catch(e) {}
+    }
+  }
+
+  function renderCoachFeed(messages) {
+    var feed = document.getElementById('coach-feed');
+    if (!feed) return;
+
+    if (!messages || messages.length === 0) {
+      if (!feed.querySelector('.coach-bubble')) {
+        if (!feed.querySelector('.coach-feed-empty')) {
+          feed.innerHTML = '<span class="coach-feed-empty">Saveti će se pojaviti tokom partije</span>';
+        }
+      }
+      return;
+    }
+
+    // Remove empty placeholder
+    var empty = feed.querySelector('.coach-feed-empty');
+    if (empty) empty.remove();
+
+    var mode = coachModeGet();
+    var addedAny = false;
+
+    var typeIcons = { teach: '\uD83D\uDCD6', praise: '\u2B50', warn: '\u26A0\uFE0F',
+                      info: '\u2139\uFE0F', question: '\uD83E\uDD14', summary: '\uD83D\uDCCB' };
+
+    // Remove bubbles that are no longer in messages (undo dropped them)
+    var currentIds = new Set(messages.map(function(m) { return m.id; }));
+    feed.querySelectorAll('.coach-bubble').forEach(function(b) {
+      var id = b.dataset.msgId;
+      if (id && !currentIds.has(id)) {
+        coachFeedRendered.delete(id);
+        b.remove();
+      }
+    });
+
+    messages.forEach(function(msg) {
+      if (coachFeedRendered.has(msg.id)) return;
+      coachFeedRendered.add(msg.id);
+
+      var hide = (mode === 'quiet' && msg.priority !== 'high') || (mode === 'off');
+
+      var bubble = document.createElement('div');
+      bubble.className = 'coach-bubble type-' + (msg.type || 'info');
+      bubble.dataset.msgId = msg.id;
+      bubble.dataset.priority = msg.priority || 'normal';
+      bubble.dataset.ply = String(msg.ply || 0);
+      if (hide) bubble.style.display = 'none';
+
+      var avatar = document.createElement('div');
+      avatar.className = 'coach-bubble-avatar';
+      avatar.textContent = typeIcons[msg.type] || typeIcons.info;
+
+      var body = document.createElement('div');
+      body.className = 'coach-bubble-body';
+
+      var textDiv = document.createElement('div');
+      textDiv.className = 'coach-bubble-text';
+      textDiv.textContent = msg.text || '';
+      body.appendChild(textDiv);
+
+      var actions = msg.actions || [];
+      if (actions.length > 0) {
+        var actionsDiv = document.createElement('div');
+        actionsDiv.className = 'coach-bubble-actions';
+        actions.forEach(function(action) {
+          var btn = document.createElement('button');
+          btn.className = 'coach-action-btn ' + action + '-action';
+          if (action === 'undo') {
+            btn.textContent = '\u21A9 Vrati potez';
+            btn.addEventListener('click', undoLastMove);
+          } else if (action === 'hint') {
+            btn.textContent = '\uD83D\uDCA1 Nagove\u0161taj';
+            btn.addEventListener('click', function() { fetchCoachHint(btn); });
+          }
+          actionsDiv.appendChild(btn);
+        });
+        body.appendChild(actionsDiv);
+      }
+
+      if (msg.reveal) {
+        var revealBtn = document.createElement('button');
+        revealBtn.className = 'coach-reveal-btn';
+        revealBtn.textContent = 'Poka\u017Ei';
+        var revealCapture = msg.reveal;
+        revealBtn.addEventListener('click', function() {
+          revealBtn.style.display = 'none';
+          var revealText = document.createElement('div');
+          revealText.className = 'coach-reveal-text';
+          revealText.textContent = revealCapture;
+          body.appendChild(revealText);
+        });
+        if (typeof threatCheckPending !== 'undefined' && threatCheckPending &&
+            typeof isThreatCheckActive === 'function' && isThreatCheckActive()) {
+          bubble.dataset.revealPending = 'true';
+          revealBtn.style.display = 'none';
+        }
+        body.appendChild(revealBtn);
+      }
+
+      bubble.appendChild(avatar);
+      bubble.appendChild(body);
+      feed.appendChild(bubble);
+      addedAny = true;
+
+      // Poke hidden coach-message so the visual-feedback mutation observer still fires
+      var coachMsgEl = document.getElementById('coach-message');
+      if (coachMsgEl && (msg.moment === 'after_move' || msg.moment === 'phase')) {
+        coachMsgEl.textContent = msg.text || '';
+      }
+    });
+
+    if (mode === 'off' && !document.getElementById('coach-feed-off-notice')) {
+      var offEl = document.createElement('div');
+      offEl.id = 'coach-feed-off-notice';
+      offEl.className = 'coach-feed-off';
+      offEl.textContent = 'Trener je isklju\u010Den.';
+      feed.insertBefore(offEl, feed.firstChild);
+    }
+
+    if (addedAny) {
+      feed.scrollTop = feed.scrollHeight;
+    }
+  }
+
   // --- Panel Updates ---
 
   function updatePanels(state) {
@@ -6265,21 +6553,35 @@
       }
     }
 
-    // Coaching tip from server annotations
-    var coachEl = document.getElementById('coach-message');
-    var tip = state.coaching_tip;
-    if (tip && tip.message) {
-      var icons = { teach: '\uD83D\uDCD6', praise: '\u2B50', warn: '\u26A0\uFE0F', correct: '\u2705', info: '\u2139\uFE0F' };
-      var icon = icons[tip.type] || icons.teach;
-      var tipKey = tip.type + ':' + tip.message;
-      if (coachEl.dataset.lastTip !== tipKey) {
-        coachEl.dataset.lastTip = tipKey;
-        coachEl.innerHTML = '<div class="coach-tip type-' + esc(tip.type) + '">' +
-          '<span class="coach-tip-icon">' + icon + '</span>' + esc(tip.message) + '</div>';
+    // Coach feed from server coach_messages
+    // A tip sent by Claude through MCP send_tip shows at once; the server
+    // adds the same id to coach_messages on the next move.
+    var _coachMsgs = (state.coach_messages || []).slice();
+    var _tip = state.coaching_tip;
+    if (_tip && _tip.source === 'mcp' && _tip.message) {
+      var _tipPly = (state.move_list || []).length;
+      var _tipId = 'after_move-' + _tipPly + '-legacy';
+      if (!_coachMsgs.some(function(m) { return m.id === _tipId; })) {
+        var _tipType = { correct: 'info' }[_tip.type] || _tip.type || 'info';
+        _coachMsgs.push({ id: _tipId, moment: 'after_move', ply: _tipPly, type: _tipType,
+          priority: (_tip.type === 'teach' || _tip.type === 'warn') ? 'high' : 'normal',
+          text: _tip.message, actions: [], reveal: null });
       }
-    } else if (!tip && coachEl.dataset.lastTip !== 'empty') {
-      coachEl.dataset.lastTip = 'empty';
-      coachEl.innerHTML = '<span class="coach-empty">Tips will appear here during the game</span>';
+    }
+    renderCoachFeed(_coachMsgs);
+
+    // Keep legacy #coach-message updated for the visual-feedback mutation observer
+    // (coaching_tip is also mapped into coach_messages by the server, so just poke text)
+    var coachEl = document.getElementById('coach-message');
+    if (coachEl) {
+      var tip = state.coaching_tip;
+      if (tip && tip.message) {
+        var tipKey = tip.type + ':' + tip.message;
+        if (coachEl.dataset.lastTip !== tipKey) {
+          coachEl.dataset.lastTip = tipKey;
+          coachEl.textContent = tip.message;
+        }
+      }
     }
 
     // Take-back offer: visible when the player's last move was a real mistake

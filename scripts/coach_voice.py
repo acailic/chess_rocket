@@ -6,14 +6,79 @@ All text is in Serbian latin; each message is at most 2 sentences.
 
 from __future__ import annotations
 
+import re
+
 import random as _random_module
+
+# ---------------------------------------------------------------------------
+# Serbian piece-name helper (public — tested)
+# ---------------------------------------------------------------------------
+
+_SRB_NOM: dict[str, str] = {
+    "pawn": "pešak",
+    "knight": "skakač",
+    "bishop": "lovac",
+    "rook": "top",
+    "queen": "dama",
+    "king": "kralj",
+}
+
+_SRB_ACC: dict[str, str] = {
+    "pawn": "pešaka",
+    "knight": "skakača",
+    "bishop": "lovca",
+    "rook": "top",          # masculine inanimate: acc = nom
+    "queen": "damu",
+    "king": "kralja",
+}
+
+# "tvog/tvoj/tvoju X" in accusative — used in attack/threat descriptions
+_SRB_POSS_ACC: dict[str, str] = {
+    "pawn": "tvog pešaka",
+    "knight": "tvog skakača",
+    "bishop": "tvog lovca",
+    "rook": "tvoj top",
+    "queen": "tvoju damu",
+    "king": "tvog kralja",
+}
+
+# nominative phrase + gender-agreement for "je napadnut/a"
+_SRB_THREAT_PHRASE: dict[str, tuple[str, str]] = {
+    "pawn":   ("tvoj pešak",  "je napadnut"),
+    "knight": ("tvoj skakač", "je napadnut"),
+    "bishop": ("tvoj lovac",  "je napadnut"),
+    "rook":   ("tvoj top",    "je napadnut"),
+    "queen":  ("tvoja dama",  "je napadnuta"),
+    "king":   ("tvoj kralj",  "je napadnut"),
+}
+
+
+def srb_piece(eng_name: str, case: str) -> str:
+    """Convert an English piece name to Serbian.
+
+    Args:
+        eng_name: English piece name ("pawn", "knight", "bishop", "rook",
+                  "queen", "king").
+        case: "nom" (nominative), "acc" (accusative), or "poss_acc"
+              (possessive accusative, e.g. "tvog skakača").
+
+    Returns:
+        Serbian piece name string; falls back to *eng_name* if unknown.
+    """
+    if case == "nom":
+        return _SRB_NOM.get(eng_name, eng_name)
+    if case == "acc":
+        return _SRB_ACC.get(eng_name, eng_name)
+    if case == "poss_acc":
+        return _SRB_POSS_ACC.get(eng_name, eng_name)
+    return eng_name
+
 
 # ---------------------------------------------------------------------------
 # Template banks
 # ---------------------------------------------------------------------------
 
 # engine_move: no threat  (info/normal)
-# Two sets: beginner (<600) and regular
 _ENGINE_MOVE_TEMPLATES: dict[str, list[str]] = {
     # regular wording
     "default": [
@@ -40,7 +105,7 @@ _ENGINE_MOVE_TEMPLATES: dict[str, list[str]] = {
     # beginner (<600)
     "beginner": [
         "Protivnik je odigrao {san}.",
-        "Protivnik pomera figuru na {san}.",
+        "Protivnik je povukao {san}.",
     ],
     "beginner_capture": [
         "Protivnik uzima tvoju figuru ({san})!",
@@ -63,7 +128,7 @@ _ENGINE_MOVE_TEMPLATES: dict[str, list[str]] = {
 # engine_move: has threat  (question/high)
 _ENGINE_THREAT_QUESTION = [
     "Šta ti sada preti?",
-    "Pažljivo — šta protivnik planira?",
+    "Pažljivo — da li ti nešto preti?",
     "Pre nego što potegneš, šta preti?",
 ]
 
@@ -81,12 +146,8 @@ _AFTER_MISTAKE = [
     "{san} je slabiji potez — {best_move} je preciznije.",
 ]
 _AFTER_ALLOWS_MATE = [
-    "Pazi! Posle {san} protivnik ima mat u jednom potezu.",
-    "Ovaj potez dozvoljava trenutni mat.",
-]
-_AFTER_HANGS = [
-    "Posle {san} tvoja figura na {square} visi — {piece} može biti uzeta.",
-    "{san} ostavlja tvoj/u {piece} na {square} bez zaštite.",
+    "Posle {san} protivnik ima mat! Bolje je bilo {best_move}.",
+    "Pažnja — ovaj potez dozvoljava mat. Bolje je bilo {best_move}.",
 ]
 
 # after_move: inaccuracy  (warn/normal)
@@ -107,7 +168,7 @@ _AFTER_GOOD_DEVELOPS = [
 ]
 _AFTER_GOOD_CENTER = [
     "Kontrolišeš centar — to je ključ dobre partije.",
-    "Centar je vaš! Nastavi sa razvojem.",
+    "Centar je tvoj! Nastavi sa razvojem.",
 ]
 _AFTER_BEST = [
     "Odličan potez!",
@@ -235,7 +296,9 @@ class TemplateVoice:
         has_threat = bool(threat and threat.get("has_threat"))
 
         if has_threat:
-            text = self._pick(_ENGINE_THREAT_QUESTION)
+            san = facts.get("san", "")
+            question = self._pick(_ENGINE_THREAT_QUESTION)
+            text = f"Protivnik je igrao {san}. {question}" if san else question
             reveal = self._threat_reveal(threat)  # type: ignore[arg-type]
             return self._msg("engine_move", ply, "question", "high", text, reveal=reveal)
 
@@ -317,32 +380,66 @@ class TemplateVoice:
         san = facts.get("san", "?")
         beginner = self._is_beginner()
 
+        # Highest priority: check and castle always get specific text
         if facts.get("is_check"):
             pool = _ENGINE_MOVE_TEMPLATES["beginner_check" if beginner else "default_check"]
-        elif facts.get("is_castle"):
-            pool = _ENGINE_MOVE_TEMPLATES["beginner_castle" if beginner else "default_castle"]
-        elif facts.get("is_capture"):
-            pool = _ENGINE_MOVE_TEMPLATES["beginner_capture" if beginner else "default_capture"]
-        elif facts.get("develops"):
-            pool = _ENGINE_MOVE_TEMPLATES["beginner_develops" if beginner else "default_develops"]
-        else:
-            pool = _ENGINE_MOVE_TEMPLATES["beginner" if beginner else "default"]
+            return self._pick(pool).format(san=san)
 
+        if facts.get("is_castle"):
+            pool = _ENGINE_MOVE_TEMPLATES["beginner_castle" if beginner else "default_castle"]
+            return self._pick(pool).format(san=san)
+
+        if facts.get("is_capture") and facts.get("captured"):
+            sq = re.sub(r"[+#]|=[QRBN]", "", san)[-2:]
+            return (
+                f"Protivnik je igrao {san} i uzeo "
+                f"{srb_piece(facts['captured'], 'poss_acc')} na {sq}."
+            )
+
+        if facts.get("is_capture"):
+            pool = _ENGINE_MOVE_TEMPLATES["beginner_capture" if beginner else "default_capture"]
+            return self._pick(pool).format(san=san)
+
+        # Attack on player's piece: name it specifically
+        attacks = facts.get("attacks") or []
+        if attacks:
+            a = attacks[0]
+            poss_acc = srb_piece(a["piece"], "poss_acc")
+            return f"Protivnik je igrao {san} i napada {poss_acc} na {a['square']}."
+
+        if facts.get("develops"):
+            pool = _ENGINE_MOVE_TEMPLATES["beginner_develops" if beginner else "default_develops"]
+            return self._pick(pool).format(san=san)
+
+        # Generic fallback
+        pool = _ENGINE_MOVE_TEMPLATES["beginner" if beginner else "default"]
         return self._pick(pool).format(san=san)
 
     def _threat_reveal(self, threat: dict) -> str:
         """Serbian explanation of the threat."""
-        expl = threat.get("explanation", "")
+        is_mate = threat.get("mate_threat", False)
         targets = threat.get("target_squares", [])
         sans = threat.get("threat_moves_san", [])
+        # target_piece is enriched externally (e.g. in dashboard_server.py)
+        target_piece = threat.get("target_piece")
+
+        san = sans[0] if sans else "?"
+
+        if is_mate:
+            return f"Preti mat: {san}."
+
+        if target_piece and targets:
+            phrase, napadnut = _SRB_THREAT_PHRASE.get(
+                target_piece, ("tvoja figura", "je napadnuta")
+            )
+            return f"Preti {san} — {phrase} na {targets[0]} {napadnut}."
 
         if targets and sans:
             sq = targets[0]
-            san = sans[0]
-            return f"Preti {san} — napad na {sq}."
-        if expl:
-            return expl
-        return "Pazi na pretnju protivnika."
+            return f"Preti {san} — figura na {sq} je napadnuta."
+
+        expl = threat.get("explanation", "")
+        return expl if expl else "Pazi na pretnju protivnika."
 
     def _after_bad_move_text(
         self, facts: dict, classification: str, best_move: str | None
@@ -350,16 +447,21 @@ class TemplateVoice:
         san = facts.get("san", "?")
         bm = best_move or "jači potez"
 
-        # Specific reasons
+        # Specific reasons — always append best_move
         if facts.get("allows_mate"):
-            return self._pick(_AFTER_ALLOWS_MATE).format(san=san)
+            return self._pick(_AFTER_ALLOWS_MATE).format(san=san, best_move=bm)
 
         if facts.get("hangs"):
             hang = facts["hangs"][0]
             sq = hang["square"]
-            piece = hang["piece"]
-            tmpl = self._pick(_AFTER_HANGS)
-            return tmpl.format(san=san, square=sq, piece=piece)
+            if hang.get("new", True):
+                piece_srb = srb_piece(hang["piece"], "acc")
+                text = f"{san} ostavlja {piece_srb} na {sq} bez zaštite."
+            else:
+                piece_srb = srb_piece(hang["piece"], "nom")
+                text = f"{san} ne rešava problem: {piece_srb} na {sq} je i dalje bez zaštite."
+            text += f" Bolje je bilo {bm}."
+            return text
 
         # Generic bad move text
         pool = _AFTER_BLUNDER if classification == "blunder" else _AFTER_MISTAKE
@@ -374,6 +476,9 @@ class TemplateVoice:
         beginner = self._is_beginner()
 
         if classification in ("best", "great"):
+            reason = self._good_move_reason(facts)
+            if reason:
+                return f"{self._pick(['Odlično!', 'Sjajno!', 'Tačno tako!'])} {reason}"
             pool = _AFTER_BEST_BEGINNER if beginner else _AFTER_BEST
             return self._pick(pool)
 
@@ -385,6 +490,22 @@ class TemplateVoice:
             pool = _AFTER_GOOD_BEGINNER if beginner else _AFTER_GOOD_REGULAR
 
         return self._pick(pool)
+
+    def _good_move_reason(self, facts: dict) -> str | None:
+        """One concrete sentence saying what a good move did, or None."""
+        if facts.get("is_castle"):
+            return "Rokirao si — kralj je na sigurnom."
+        if facts.get("is_capture") and facts.get("captured"):
+            return f"Uzeo si {srb_piece(facts['captured'], 'acc')}."
+        attacks = facts.get("attacks") or []
+        if attacks:
+            a = attacks[0]
+            return f"Napadaš {srb_piece(a['piece'], 'acc')} na {a['square']}."
+        if facts.get("develops"):
+            return f"Izveo si {srb_piece(facts.get('piece', ''), 'acc')} u igru."
+        if facts.get("center"):
+            return "Kontrolišeš centar."
+        return None
 
     def _phase_text(self, code: str) -> str:
         beginner = self._is_beginner()

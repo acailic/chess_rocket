@@ -194,6 +194,7 @@ def test_send_tip_legacy_appears_in_feed():
     state["coaching_tip"] = {
         "type": "teach",
         "message": "Razmisli o razvoju figura.",
+        "source": "mcp",
     }
 
     new_state, err = process_move("e4", state)
@@ -356,3 +357,36 @@ def test_engine_reply_message_with_stockfish():
     assert err is None
     msgs = new_state["coach_messages"]
     assert any(m["moment"] == "engine_move" for m in msgs)
+
+
+@pytest.mark.skipif(shutil.which("stockfish") is None, reason="Stockfish not installed")
+def test_critical_moment_gets_previous_eval(monkeypatch):
+    """prev_cp comes from the state's eval_score (pawns → cp), not None.
+
+    Without it, "opportunity" fires on every move once the player is ahead.
+    """
+    import scripts.coach as coach
+    import scripts.dashboard_server as ds
+
+    seen = {}
+
+    def _spy(board, lines, prev_cp):
+        seen["prev_cp"] = prev_cp
+        return None
+
+    monkeypatch.setattr(coach, "critical_moment", _spy)
+    state = _make_state(target_elo=800, eval_score=2.5)
+    new_state, err = ds.process_move("e4", state)
+    assert err is None
+    assert seen.get("prev_cp") == 250
+
+
+def test_auto_english_tip_not_carried_into_feed():
+    """The previous move's auto-generated tip (no source) is not re-added."""
+    from scripts.dashboard_server import process_move
+
+    state = _make_state()
+    state["coaching_tip"] = {"type": "praise", "message": "d4 — solid. Improve it."}
+    new_state, err = process_move("e4", state)
+    assert err is None
+    assert not any("Improve it" in m.get("text", "") for m in new_state["coach_messages"])

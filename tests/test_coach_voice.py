@@ -305,6 +305,100 @@ def test_ids_unique_per_moment_and_ply():
     assert m1["id"] != m2["id"]
 
 
+def test_srb_piece_helper():
+    """srb_piece() returns correct Serbian forms for all cases."""
+    from scripts.coach_voice import srb_piece
+
+    # nominative
+    assert srb_piece("knight", "nom") == "skakač"
+    assert srb_piece("queen", "nom") == "dama"
+    assert srb_piece("rook", "nom") == "top"
+    assert srb_piece("bishop", "nom") == "lovac"
+    assert srb_piece("pawn", "nom") == "pešak"
+    assert srb_piece("king", "nom") == "kralj"
+
+    # accusative
+    assert srb_piece("pawn", "acc") == "pešaka"
+    assert srb_piece("knight", "acc") == "skakača"
+    assert srb_piece("bishop", "acc") == "lovca"
+    assert srb_piece("rook", "acc") == "top"   # inanimate masc: acc = nom
+    assert srb_piece("queen", "acc") == "damu"
+    assert srb_piece("king", "acc") == "kralja"
+
+    # possessive accusative
+    assert srb_piece("knight", "poss_acc") == "tvog skakača"
+    assert srb_piece("queen", "poss_acc") == "tvoju damu"
+    assert srb_piece("rook", "poss_acc") == "tvoj top"
+
+    # unknown falls back
+    assert srb_piece("dragon", "nom") == "dragon"
+
+
+def test_after_move_hangs_names_best_move():
+    """Blunder with hangs must include best_move in text and no English piece names."""
+    from scripts.coach_voice import TemplateVoice
+
+    voice = TemplateVoice(elo=800, seed=0)
+    facts = dict(_FACTS_KNIGHT_DEVELOP, hangs=[{"square": "g1", "piece": "knight"}])
+    ann = {"classification": "blunder", "best_move": "O-O", "cp_loss": 350}
+    msg = voice.after_move(facts, ann, ply=8, last_low_ply=None)
+    assert msg is not None
+    assert "O-O" in msg["text"], f"best_move missing: {msg['text']!r}"
+    assert "knight" not in msg["text"].lower(), f"English piece name in: {msg['text']!r}"
+    assert "/" not in msg["text"], f"Slash in: {msg['text']!r}"
+
+
+def test_after_move_allows_mate_names_best_move():
+    """Allows-mate blunder text must include best_move."""
+    from scripts.coach_voice import TemplateVoice
+
+    voice = TemplateVoice(elo=800, seed=0)
+    facts = dict(_FACTS_KNIGHT_DEVELOP, allows_mate=True)
+    ann = {"classification": "blunder", "best_move": "Ke2", "cp_loss": 10000}
+    msg = voice.after_move(facts, ann, ply=10, last_low_ply=None)
+    assert msg is not None
+    assert "Ke2" in msg["text"], f"best_move missing: {msg['text']!r}"
+
+
+def test_no_english_piece_names_in_sequence():
+    """Running through a 10-ply game produces no English piece names or '/' in messages."""
+    import re
+
+    import chess
+
+    from scripts.coach import describe_move
+    from scripts.coach_voice import TemplateVoice
+
+    # 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4 4.Nxe5 Qg5 5.Nxf7 Qxg2
+    moves_san = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nd4", "Nxe5", "Qg5", "Nxf7", "Qxg2"]
+
+    board = chess.Board()
+    voice = TemplateVoice(elo=400, seed=1)
+    ENGLISH = re.compile(r"\b(pawn|knight|bishop|rook|queen|king)\b", re.IGNORECASE)
+
+    all_texts: list[str] = []
+    for i, san in enumerate(moves_san):
+        board_before = board.copy()
+        move = board_before.parse_san(san)
+        facts = describe_move(board_before, move)
+        ply = i + 1
+
+        if board_before.turn == chess.WHITE:
+            msg = voice.after_move(facts, None, ply=ply, last_low_ply=None)
+        else:
+            msg = voice.engine_move(facts, None, ply=ply)
+
+        if msg:
+            all_texts.append(msg["text"])
+        board.push(move)
+
+    assert all_texts, "No messages generated for 10-ply sequence"
+    for text in all_texts:
+        assert "/" not in text, f"Found '/' in: {text!r}"
+        m = ENGLISH.search(text)
+        assert m is None, f"Found English piece name {m.group()!r} in: {text!r}"
+
+
 def test_message_has_all_required_keys():
     """Every message dict contains the required keys."""
     from scripts.coach_voice import TemplateVoice
@@ -324,3 +418,54 @@ def test_message_has_all_required_keys():
             continue
         missing = required - set(msg.keys())
         assert not missing, f"Missing keys {missing} in {msg}"
+
+
+def test_after_best_move_names_concrete_reason():
+    """Praise for a best move says what the move did, not only "Sjajno!"."""
+    from scripts.coach_voice import TemplateVoice
+
+    for elo in (400, 1000):
+        voice = TemplateVoice(elo=elo, seed=3)
+        msg = voice.after_move(
+            _FACTS_KNIGHT_DEVELOP, {"classification": "best"}, ply=2, last_low_ply=None
+        )
+        assert "skakač" in msg["text"]
+        assert msg["text"].count(".") + msg["text"].count("!") <= 2
+
+    castle = dict(_FACTS_KNIGHT_DEVELOP, piece="king", san="O-O", is_castle=True, develops=False)
+    msg = TemplateVoice(elo=800, seed=3).after_move(
+        castle, {"classification": "great"}, ply=10, last_low_ply=None
+    )
+    assert "rokir" in msg["text"].lower()
+
+
+def test_engine_threat_question_names_move_and_capture_names_piece():
+    from scripts.coach_voice import TemplateVoice
+
+    voice = TemplateVoice(elo=400, seed=1)
+    threat = {"has_threat": True, "threat_moves_san": ["dxe4"], "target_squares": ["e4"],
+              "target_piece": "pawn", "mate_threat": False}
+    msg = voice.engine_move(dict(_FACTS_KNIGHT_DEVELOP, san="d5"), threat, ply=3)
+    assert msg["text"].startswith("Protivnik je igrao d5.")
+
+    cap = dict(_FACTS_KNIGHT_DEVELOP, san="dxc4", piece="pawn", is_capture=True,
+               captured="bishop", develops=False, center=False)
+    msg = voice.engine_move(cap, None, ply=5)
+    assert msg["text"] == "Protivnik je igrao dxc4 i uzeo tvog lovca na c4."
+
+
+def test_after_move_already_hanging_wording():
+    from scripts.coach_voice import TemplateVoice
+
+    facts = dict(_FACTS_KNIGHT_DEVELOP, san="O-O", is_castle=True,
+                 hangs=[{"square": "c4", "piece": "bishop", "new": False}])
+    msg = TemplateVoice(elo=800, seed=1).after_move(
+        facts, {"classification": "mistake", "best_move": "exd5"}, ply=6, last_low_ply=None)
+    assert msg["text"] == "O-O ne rešava problem: lovac na c4 je i dalje bez zaštite. Bolje je bilo exd5."
+
+
+def test_threat_question_does_not_blame_last_move():
+    """Threat questions ask what is threatened, not "what is he planning"."""
+    from scripts.coach_voice import _ENGINE_THREAT_QUESTION
+
+    assert all("planira" not in q for q in _ENGINE_THREAT_QUESTION)
