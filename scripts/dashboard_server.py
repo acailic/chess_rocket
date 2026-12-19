@@ -22,6 +22,17 @@ from pathlib import Path
 import chess
 import chess.engine
 
+# Coach modules — imported lazily via helpers below to avoid startup cost
+# when dashboard_server is used without them.
+def _get_coach_modules():
+    """Return (describe_move, critical_moment, phase_remarks, game_summary,
+    TemplateVoice, find_threats) or raise ImportError."""
+    from scripts.coach import describe_move, critical_moment, phase_remarks, game_summary  # noqa: PLC0415
+    from scripts.coach_voice import TemplateVoice  # noqa: PLC0415
+    from scripts.threats import find_threats  # noqa: PLC0415
+    return describe_move, critical_moment, phase_remarks, game_summary, TemplateVoice, find_threats
+
+
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _DATA_DIR = _PROJECT_ROOT / "data"
 _PUZZLES_DIR = _PROJECT_ROOT / "puzzles"
@@ -64,6 +75,47 @@ def find_stockfish() -> str:
     raise FileNotFoundError(
         "Stockfish not found. Install with: sudo apt install stockfish"
     )
+
+
+def _load_progress_elo() -> int:
+    """Read estimated_elo from data/progress.json; default 400."""
+    try:
+        p = _DATA_DIR / "progress.json"
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            return int(data.get("estimated_elo", 400))
+    except Exception:
+        pass
+    return 400
+
+
+def _coaching_tip_to_message(tip: dict, ply: int) -> dict:
+    """Convert a legacy coaching_tip dict to a coach message dict."""
+    _type_map = {
+        "teach": "teach",
+        "praise": "praise",
+        "warn": "warn",
+        "correct": "info",
+        "info": "info",
+    }
+    _priority_map = {
+        "teach": "high",
+        "praise": "low",
+        "warn": "high",
+        "correct": "normal",
+        "info": "normal",
+    }
+    tip_type = tip.get("type", "info")
+    return {
+        "id": f"after_move-{ply}-legacy",
+        "moment": "after_move",
+        "ply": ply,
+        "type": _type_map.get(tip_type, "info"),
+        "priority": _priority_map.get(tip_type, "normal"),
+        "text": tip.get("message", ""),
+        "actions": [],
+        "reveal": None,
+    }
 
 
 def _atomic_write_json(path: Path, data: dict) -> None:
@@ -926,6 +978,9 @@ def _create_initial_game_state(target_elo: int, player_color: str) -> dict:
         "move_annotations": [],
         "fen_history": [board.fen()],
         "game_number": 1,
+        "coach_messages": [],
+        "coach_flags": [],
+        "coach_last_low_ply": None,
     }
 
 
@@ -972,6 +1027,23 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
     player_color = game_state.get("player_color", "white")
     ply_index = len(game_state.get("move_list", []))
 
+    # Collect existing coach state from game_state
+    coach_messages: list[dict] = list(game_state.get("coach_messages", []))
+    coach_flags: list[str] = list(game_state.get("coach_flags", []))
+    coach_last_low_ply: int | None = game_state.get("coach_last_low_ply")
+
+    # Build the voice (elo from progress.json; default 400)
+    try:
+        (
+            _describe_move, _critical_moment, _phase_remarks, _game_summary,
+            TemplateVoice, _find_threats,
+        ) = _get_coach_modules()
+        voice = TemplateVoice(elo=_load_progress_elo())
+        coach_available = True
+    except Exception:
+        coach_available = False
+        voice = None  # type: ignore[assignment]
+
     # Annotate the player's move (evaluate before pushing)
     board_before = board.copy()
     annotations, coaching_tip = _annotate_player_move(
@@ -985,8 +1057,51 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
     # Compute accuracy from annotations
     accuracy = _compute_accuracy(annotations)
 
+    # --- After-move coach message ---
+    if coach_available:
+        try:
+            player_facts = _describe_move(board_before, move)
+            annotation = annotations[-1] if annotations else None
+            after_msg = voice.after_move(  # type: ignore[union-attr]
+                player_facts, annotation, ply_index, coach_last_low_ply
+            )
+            if after_msg:
+                if after_msg["priority"] == "low":
+                    coach_last_low_ply = ply_index
+                coach_messages.append(after_msg)
+        except Exception:
+            pass
+
+        # Legacy coaching_tip from game_state (set by MCP send_tip): always
+        # carry it into the feed so MCP tips are always visible.
+        gs_tip = game_state.get("coaching_tip")
+        if gs_tip and isinstance(gs_tip, dict) and gs_tip.get("message"):
+            coach_messages.append(_coaching_tip_to_message(gs_tip, ply_index))
+
+        # Phase remarks
+        try:
+            new_codes = _phase_remarks(board, player_color, coach_flags)
+            for code in new_codes:
+                phase_msg = voice.phase(code, ply_index)  # type: ignore[union-attr]
+                coach_messages.append(phase_msg)
+                coach_flags.append(code)
+        except Exception:
+            pass
+
     # Check if game is over after player move
     if board.is_game_over():
+        # Add summary coach message
+        if coach_available:
+            try:
+                outcome_result = board.outcome()
+                result_str = outcome_result.result() if outcome_result else "*"
+                summary_facts = _game_summary(annotations, result_str, player_color)
+                summary_msg = voice.summary(summary_facts, ply_index)  # type: ignore[union-attr]
+                coach_messages.append(summary_msg)
+            except Exception:
+                pass
+
+        coach_messages = coach_messages[-60:]
         eval_score = _compute_eval(board, player_color)
         opening = _identify_opening(board)
         new_state = build_updated_state(board, game_state, move,
@@ -994,9 +1109,16 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
                                         current_opening=opening)
         new_state["move_annotations"] = annotations
         new_state["coaching_tip"] = coaching_tip
+        new_state["coach_messages"] = coach_messages
+        new_state["coach_flags"] = coach_flags
+        new_state["coach_last_low_ply"] = coach_last_low_ply
         return new_state, None
 
     # Get engine response if target_elo is configured
+    engine_move_applied: chess.Move | None = None
+    board_before_engine = board.copy()
+    critical_lines: list[dict] = []
+
     target_elo = game_state.get("target_elo", 0)
     if target_elo:
         try:
@@ -1008,7 +1130,8 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
                         {"UCI_LimitStrength": True, "UCI_Elo": target_elo}
                     )
                     result = engine.play(board, chess.engine.Limit(time=1.0))
-                    board.push(result.move)
+                    engine_move_applied = result.move
+                    board.push(engine_move_applied)
                 else:
                     # Sub-1320: depth limiting + random move blending
                     engine.configure({"UCI_LimitStrength": False})
@@ -1016,12 +1139,37 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
                     random_pct = max(0.0, 0.85 - (target_elo / 1320) * 0.85)
                     if random.random() < random_pct:
                         legal = list(board.legal_moves)
-                        board.push(random.choice(legal))
+                        em = random.choice(legal)
+                        engine_move_applied = em
+                        board.push(em)
                     else:
                         eng_result = engine.play(
                             board, chess.engine.Limit(depth=depth)
                         )
-                        board.push(eng_result.move)
+                        engine_move_applied = eng_result.move
+                        board.push(engine_move_applied)
+
+                # Reuse engine for critical-moment analysis (multipv=2, 0.25s)
+                engine.configure({"UCI_LimitStrength": False})
+                try:
+                    raw = engine.analyse(
+                        board, chess.engine.Limit(time=0.25), multipv=2
+                    )
+                    for r in raw:
+                        score_obj = r.get("score")
+                        if score_obj and r.get("pv"):
+                            rel = score_obj.relative
+                            if rel.score() is not None:
+                                cp = rel.score()
+                            elif rel.mate() is not None:
+                                cp = 10000 if rel.mate() > 0 else -10000
+                            else:
+                                cp = 0
+                            critical_lines.append(
+                                {"move_uci": r["pv"][0].uci(), "cp": cp}
+                            )
+                except Exception:
+                    pass
             finally:
                 engine.quit()
         except FileNotFoundError:
@@ -1031,6 +1179,36 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
             # Engine error - apply only player move, no engine response
             pass
 
+    # --- Engine-move coach messages ---
+    if coach_available and engine_move_applied is not None:
+        try:
+            engine_facts = _describe_move(board_before_engine, engine_move_applied)
+            try:
+                threat = _find_threats(board)
+            except Exception:
+                threat = None
+            engine_msg = voice.engine_move(  # type: ignore[union-attr]
+                engine_facts, threat, ply_index + 1
+            )
+            coach_messages.append(engine_msg)
+        except Exception:
+            pass
+
+        if critical_lines:
+            try:
+                critical = _critical_moment(board, critical_lines, None)
+                if critical:
+                    before_msg = voice.before_move(  # type: ignore[union-attr]
+                        critical, ply_index + 1
+                    )
+                    if before_msg:
+                        coach_messages.append(before_msg)
+            except Exception:
+                pass
+
+    # Cap coach_messages at 60
+    coach_messages = coach_messages[-60:]
+
     # Compute eval, accuracy, opening for the final position
     eval_score = _compute_eval(board, player_color)
     opening = _identify_opening(board)
@@ -1039,6 +1217,9 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
                                     current_opening=opening)
     new_state["move_annotations"] = annotations
     new_state["coaching_tip"] = coaching_tip
+    new_state["coach_messages"] = coach_messages
+    new_state["coach_flags"] = coach_flags
+    new_state["coach_last_low_ply"] = coach_last_low_ply
     return new_state, None
 
 
@@ -1090,6 +1271,8 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._handle_threats_stats()
         elif path == "/api/threats/drill":
             self._handle_threats_drill()
+        elif path == "/api/coach/hint":
+            self._handle_coach_hint()
         else:
             self.send_error(404)
 
@@ -1171,6 +1354,53 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_response({"status": "error", "error": str(exc)}, 400)
             return
         self._json_response(record)
+
+    # -----------------------------------------------------------------------
+    # Coach hint endpoint
+    # -----------------------------------------------------------------------
+
+    def _handle_coach_hint(self) -> None:
+        """GET /api/coach/hint — return the best move's from-square for the current FEN.
+
+        Returns {"from_square": str} on success, {"from_square": null} if
+        Stockfish is unavailable, or 400 if no active game.
+        """
+        if not _GAME_FILE.exists():
+            self._json_response({"error": "no active game"}, 400)
+            return
+
+        try:
+            game_state = json.loads(_GAME_FILE.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError) as exc:
+            self._json_response({"error": str(exc)}, 400)
+            return
+
+        fen = game_state.get("fen", "")
+        if not fen:
+            self._json_response({"error": "no active game"}, 400)
+            return
+
+        try:
+            board = chess.Board(fen)
+        except ValueError:
+            self._json_response({"error": "invalid fen"}, 400)
+            return
+
+        try:
+            stockfish_path = find_stockfish()
+            engine = chess.engine.SimpleEngine.popen_uci(stockfish_path)
+            try:
+                raw = engine.analyse(board, chess.engine.Limit(time=0.25), multipv=1)
+                best_move = raw[0]["pv"][0] if raw and raw[0].get("pv") else None
+            finally:
+                engine.quit()
+            from_sq = chess.square_name(best_move.from_square) if best_move else None
+        except FileNotFoundError:
+            from_sq = None
+        except Exception:
+            from_sq = None
+
+        self._json_response({"from_square": from_sq})
 
     # -----------------------------------------------------------------------
     # Threat-awareness endpoints
@@ -1619,6 +1849,16 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 "message": "Position restored. Take your time — look at checks, "
                 "captures and threats before moving.",
             }
+            # Drop coach messages that belong to the undone plies
+            remaining_msgs = [
+                m for m in game_state.get("coach_messages", [])
+                if isinstance(m, dict) and m.get("ply", 0) < last_player_ply
+            ]
+            new_state["coach_messages"] = remaining_msgs
+            new_state["coach_flags"] = list(game_state.get("coach_flags", []))
+            # Reset last_low_ply to the last remaining low-priority ply
+            low_msgs = [m for m in remaining_msgs if m.get("priority") == "low"]
+            new_state["coach_last_low_ply"] = low_msgs[-1]["ply"] if low_msgs else None
             # Re-evaluate the restored position (best effort)
             eval_score = _compute_eval(board, game_state.get("player_color", "white"))
             new_state["eval_score"] = eval_score
@@ -1810,6 +2050,69 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             game_state = _create_initial_game_state(target_elo, player_color)
             game_state["game_number"] = next_game_number
             game_id = game_state["game_id"]
+
+            # When the player plays black, the engine (white) moves first.
+            if player_color == "black" and target_elo:
+                board0 = chess.Board()
+                engine_move0: chess.Move | None = None
+                board0_before = board0.copy()
+                try:
+                    sf_path = find_stockfish()
+                    eng0 = chess.engine.SimpleEngine.popen_uci(sf_path)
+                    try:
+                        if target_elo >= 1320:
+                            eng0.configure(
+                                {"UCI_LimitStrength": True, "UCI_Elo": target_elo}
+                            )
+                            r0 = eng0.play(board0, chess.engine.Limit(time=1.0))
+                            engine_move0 = r0.move
+                            board0.push(engine_move0)
+                        else:
+                            eng0.configure({"UCI_LimitStrength": False})
+                            depth0 = max(1, min(5, target_elo // 250))
+                            rp0 = max(0.0, 0.85 - (target_elo / 1320) * 0.85)
+                            if random.random() < rp0:
+                                legal0 = list(board0.legal_moves)
+                                engine_move0 = random.choice(legal0)
+                                board0.push(engine_move0)
+                            else:
+                                er0 = eng0.play(
+                                    board0, chess.engine.Limit(depth=depth0)
+                                )
+                                engine_move0 = er0.move
+                                board0.push(engine_move0)
+                    finally:
+                        eng0.quit()
+                except (FileNotFoundError, Exception):
+                    pass
+
+                if engine_move0 is not None:
+                    move_san0 = board0_before.san(engine_move0)
+                    game_state["fen"] = board0.fen()
+                    game_state["board_display"] = _build_board_display(board0)
+                    game_state["move_list"] = [move_san0]
+                    game_state["last_move_san"] = move_san0
+                    game_state["last_move"] = engine_move0.uci()
+                    game_state["legal_moves"] = [
+                        board0.san(m) for m in board0.legal_moves
+                    ]
+                    game_state["material"] = _compute_material(board0)
+                    game_state["captured_pieces"] = _compute_captured_pieces(board0)
+                    game_state["is_check"] = board0.is_check()
+                    game_state["is_checkmate"] = board0.is_checkmate()
+                    game_state["is_stalemate"] = board0.is_stalemate()
+                    game_state["fen_history"] = [chess.STARTING_FEN, board0.fen()]
+                    # Add engine-move coach message
+                    try:
+                        (
+                            _dm, _cm, _pr, _gs, TemplateVoice0, _ft,
+                        ) = _get_coach_modules()
+                        v0 = TemplateVoice0(elo=_load_progress_elo())
+                        ef0 = _dm(board0_before, engine_move0)
+                        em0 = v0.engine_move(ef0, None, ply=0)
+                        game_state["coach_messages"] = [em0]
+                    except Exception:
+                        pass
 
             # Ensure games directory exists
             _ensure_games_dir()
