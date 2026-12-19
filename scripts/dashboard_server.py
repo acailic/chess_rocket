@@ -1313,6 +1313,14 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             from scripts.viz_trainer import load_stats as _viz_load_stats
 
             self._json_response(_viz_load_stats(self._viz_stats_path()))
+        elif path == "/api/blunders":
+            from scripts.blunder_trend import blunder_trend
+
+            try:
+                limit = max(1, min(int(self._query_params().get("limit", 30)), 200))
+            except ValueError:
+                limit = 30
+            self._json_response(blunder_trend(_GAMES_DIR, limit=limit))
         else:
             self.send_error(404)
 

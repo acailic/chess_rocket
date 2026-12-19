@@ -8803,6 +8803,62 @@
   }
   function updateSparkline() { var el = document.getElementById('lv-sparkline'); if (el) renderSparkline(el); }
 
+  // ── Blunders per game (from saved games via /api/blunders) ──────────
+  var BLUNDER_TREND_TEXT = {
+    better: { color: 'var(--green)', text: function(s) { return '▼ Manje blundera: ' + s.avg_recent + ' po partiji (pre ' + s.avg_previous + '). Navika radi!'; } },
+    worse: { color: 'var(--red)', text: function(s) { return '▲ Više blundera: ' + s.avg_recent + ' po partiji (pre ' + s.avg_previous + '). Vrati se na checklistu pre svakog poteza.'; } },
+    flat: { color: 'var(--yellow)', text: function(s) { return '● Isto: ' + s.avg_recent + ' po partiji. Treniraj Pretnje 10 min dnevno.'; } },
+    not_enough: { color: 'var(--text-dim)', text: function(s) { return 'Prosek: ' + (s.avg_blunders === null ? '–' : s.avg_blunders) + ' blundera po partiji. Trend posle ' + (s.window * 2) + ' partija.'; } }
+  };
+
+  function renderBlunderTrend(container, data) {
+    var games = (data && data.games) || []; var s = (data && data.summary) || {};
+    var title = '<div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:4px;">Blunderi po partiji</div>';
+    if (!games.length) {
+      container.innerHTML = '<div style="text-align:center;margin:6px 0;">' + title + '<div style="font-size:0.75rem;color:var(--text-dim);font-style:italic;">Odigraj partiju (5+ poteza) da vidiš grafik.</div></div>';
+      return;
+    }
+    var W = 260, H = 110, padL = 18, padR = 6, padT = 8, padB = 16;
+    var maxVal = 2; games.forEach(function(g) { maxVal = Math.max(maxVal, g.blunders + g.mistakes); });
+    var plotW = W - padL - padR, plotH = H - padT - padB; var slot = plotW / games.length; var barW = Math.max(3, Math.min(18, slot * 0.7));
+    function y(v) { return padT + plotH - (v / maxVal) * plotH; }
+    var parts = [];
+    for (var t = 0; t <= maxVal; t += (maxVal > 6 ? 2 : 1)) {
+      parts.push('<line x1="' + padL + '" y1="' + y(t).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y(t).toFixed(1) + '" stroke="var(--surface3)" stroke-width="1" opacity="0.5"/>');
+      parts.push('<text x="' + (padL - 4) + '" y="' + (y(t) + 3).toFixed(1) + '" fill="var(--text-dim)" font-size="8" text-anchor="end">' + t + '</text>');
+    }
+    var avgPts = [];
+    games.forEach(function(g, i) {
+      var cx = padL + slot * i + slot / 2; var x = cx - barW / 2;
+      var tip = '<title>Partija #' + g.index + ' (' + g.date + ')\nBlunderi: ' + g.blunders + ', greške: ' + g.mistakes + ', netačnosti: ' + g.inaccuracies + '\nTvojih poteza: ' + g.player_moves + (g.result ? '\nRezultat: ' + g.result : (g.finished ? '' : '\nNezavršena')) + '</title>';
+      parts.push('<g class="bt-bar" data-game-id="' + g.game_id + '">' + tip);
+      if (g.blunders + g.mistakes === 0) {
+        parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + (y(0) - 3).toFixed(1) + '" r="2.5" fill="var(--green)"/>');
+      }
+      if (g.blunders > 0) parts.push('<rect x="' + x.toFixed(1) + '" y="' + y(g.blunders).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + (y(0) - y(g.blunders)).toFixed(1) + '" rx="1.5" fill="#f44336"/>');
+      if (g.mistakes > 0) parts.push('<rect x="' + x.toFixed(1) + '" y="' + y(g.blunders + g.mistakes).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + (y(g.blunders) - y(g.blunders + g.mistakes)).toFixed(1) + '" rx="1.5" fill="#ff9800" opacity="0.8"/>');
+      parts.push('<rect x="' + (cx - slot / 2).toFixed(1) + '" y="' + padT + '" width="' + slot.toFixed(1) + '" height="' + plotH + '" fill="transparent"/></g>');
+      var from = Math.max(0, i - 2), sum = 0; for (var k = from; k <= i; k++) sum += games[k].blunders;
+      avgPts.push(cx.toFixed(1) + ',' + y(sum / (i - from + 1)).toFixed(1));
+    });
+    if (avgPts.length >= 2) parts.push('<polyline points="' + avgPts.join(' ') + '" fill="none" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.8"/>');
+    parts.push('<text x="' + padL + '" y="' + (H - 3) + '" fill="var(--text-dim)" font-size="8">#' + games[0].index + '</text>');
+    parts.push('<text x="' + (W - padR) + '" y="' + (H - 3) + '" fill="var(--text-dim)" font-size="8" text-anchor="end">#' + games[games.length - 1].index + '</text>');
+    var tr = BLUNDER_TREND_TEXT[s.trend] || BLUNDER_TREND_TEXT.not_enough;
+    var legend = '<div style="display:flex;gap:8px;justify-content:center;font-size:0.65rem;color:var(--text-dim);margin-top:2px;">' +
+      '<span><span style="display:inline-block;width:8px;height:8px;background:#f44336;border-radius:2px;"></span> blunder</span>' +
+      '<span><span style="display:inline-block;width:8px;height:8px;background:#ff9800;border-radius:2px;"></span> greška</span>' +
+      '<span>┄ prosek 3</span><span style="color:var(--green);">● čista: ' + (s.clean_games || 0) + '</span></div>';
+    container.innerHTML = '<div style="text-align:center;margin:6px 0;">' + title +
+      '<svg id="bt-svg" width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;max-width:' + W + 'px;margin:0 auto;">' + parts.join('') + '</svg>' + legend +
+      '<div id="bt-summary" style="font-size:0.72rem;color:' + tr.color + ';margin-top:4px;">' + tr.text(s) + '</div></div>';
+  }
+  function updateBlunderTrend() {
+    var el = document.getElementById('lv-blunder-trend'); if (!el) return;
+    fetch('/api/blunders?limit=30').then(function(r) { return r.json(); }).then(function(data) { renderBlunderTrend(el, data); })
+      .catch(function() { el.innerHTML = '<div style="font-size:0.75rem;color:var(--text-dim);font-style:italic;">Grafik blundera nije dostupan.</div>'; });
+  }
+
   function renderSRSDashboard(container, cards) {
     if (!cards || !cards.length) { container.innerHTML = '<div style="padding:8px;color:var(--text-dim);font-style:italic;font-size:0.8rem;">No SRS cards yet. Cards are created when you make mistakes in games.</div>'; return; }
     var now = Date.now(); var overdue = [], dueToday = [], upcoming = []; var totalDue = 0, totalReviewed = 0, totalCorrect = 0;
@@ -8892,6 +8948,8 @@
 
   function injectLearningProgressWidgets() {
     var panel = document.querySelector('.panel[data-panel-id="learning"]'); if (!panel) return;
+    var blunderBody = createCollapsibleSection(panel, 'lv-blunder-section', 'Blunderi po partiji');
+    var blunderContainer = document.createElement('div'); blunderContainer.id = 'lv-blunder-trend'; blunderBody.appendChild(blunderContainer); updateBlunderTrend();
     var radarBody = createCollapsibleSection(panel, 'lv-radar-section', 'Tactical Radar');
     var radarContainer = document.createElement('div'); radarContainer.id = 'lv-radar-chart'; radarBody.appendChild(radarContainer); renderRadarChart(radarContainer);
     var heatmapBody = createCollapsibleSection(panel, 'lv-heatmap-section', 'Mistake Heatmap');
@@ -8945,15 +9003,16 @@
     init: function() { injectLearningProgressWidgets(); injectLearnPanelProgressMap(); injectOpeningStatsCards(); startObserving(); },
     destroy: function() {
       stopObserving();
-      ['lv-radar-chart','lv-mistake-heatmap','lv-sparkline','lv-srs-dashboard','lv-opening-stats','lv-curriculum-map'].forEach(function(id) { var el = document.getElementById(id); if (el && el.parentNode) el.parentNode.removeChild(el); });
+      ['lv-blunder-trend','lv-radar-chart','lv-mistake-heatmap','lv-sparkline','lv-srs-dashboard','lv-opening-stats','lv-curriculum-map'].forEach(function(id) { var el = document.getElementById(id); if (el && el.parentNode) el.parentNode.removeChild(el); });
       document.querySelectorAll('.lv-section-title').forEach(function(el) { if (el.parentNode) el.parentNode.removeChild(el); });
       var progressTab = document.querySelector('.learn-tab[data-ref="progress"]'); if (progressTab) progressTab.parentNode.removeChild(progressTab);
     },
     recordPuzzleResult: function(motifKey, correct) { var stats = lsGet(LS_PUZZLE_STATS, {}); if (!stats[motifKey]) stats[motifKey] = { attempts: 0, correct: 0 }; stats[motifKey].attempts++; if (correct) stats[motifKey].correct++; lsSet(LS_PUZZLE_STATS, stats); updateRadarChart(); },
-    recordGameResult: function(accuracyPct, result) { var history = lsGet(LS_GAME_HISTORY, []); history.push({ accuracy: accuracyPct, result: result, date: new Date().toISOString() }); if (history.length > 50) history = history.slice(-50); lsSet(LS_GAME_HISTORY, history); updateSparkline(); },
+    recordGameResult: function(accuracyPct, result) { var history = lsGet(LS_GAME_HISTORY, []); history.push({ accuracy: accuracyPct, result: result, date: new Date().toISOString() }); if (history.length > 50) history = history.slice(-50); lsSet(LS_GAME_HISTORY, history); updateSparkline(); setTimeout(updateBlunderTrend, 1500); },
     recordOpeningResult: function(openingName, result) { var stats = lsGet(LS_OPENING_STATS, {}); if (!stats[openingName]) stats[openingName] = { games: 0, wins: 0, draws: 0, losses: 0 }; stats[openingName].games++; if (result === 'win') stats[openingName].wins++; else if (result === 'draw') stats[openingName].draws++; else stats[openingName].losses++; lsSet(LS_OPENING_STATS, stats); updateOpeningStats(); },
     refreshSRS: function() { loadAndRenderSRS(); },
-    refreshAll: function() { updateRadarChart(); updateMistakeHeatmap(); updateSparkline(); updateOpeningStats(); loadAndRenderSRS(); }
+    refreshBlunders: function() { updateBlunderTrend(); },
+    refreshAll: function() { updateBlunderTrend(); updateRadarChart(); updateMistakeHeatmap(); updateSparkline(); updateOpeningStats(); loadAndRenderSRS(); }
   };
 
   window.DashboardModules = window.DashboardModules || {};
@@ -9330,7 +9389,11 @@
   var _lastGameState = null;
   function onStateUpdate(state) {
     if (!state) return;
-    if (state.is_game_over && _lastGameState && !_lastGameState.is_game_over) onGameComplete(state);
+    if (state.is_game_over && _lastGameState && !_lastGameState.is_game_over) {
+      onGameComplete(state);
+      var lvMod = window.DashboardModules && window.DashboardModules.LearningViz;
+      if (lvMod && lvMod.refreshBlunders) setTimeout(lvMod.refreshBlunders, 1500);
+    }
     if (state.move_history && _sessionEligible) { var mc = Array.isArray(state.move_history) ? state.move_history.length : state.move_history.split(/\s+/).filter(function(w) { return w.length > 0 && !/^\d+\.$/.test(w); }).length; if (mc > _sessionTotalMoves) _sessionTotalMoves = mc; }
     _lastGameState = state;
   }
