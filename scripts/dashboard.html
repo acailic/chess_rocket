@@ -2032,6 +2032,8 @@
     <button class="sidebar-toggle" id="focus-toggle" title="Focus mode: board + coach only">🎯 Focus</button>
     <button id="puzzle-mode-btn" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">Puzzles</button>
     <button id="threat-drill-btn" title="Spot the Threat drill — click threatened squares for rapid-fire practice" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">&#128269; Spot Threat</button>
+    <button id="lines-btn" title="Linije otvaranja — nauči i ponavljaj svoj repertoar" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">&#128218; Linije</button>
+    <button id="viz-btn" title="Zamisli liniju — vežba vizualizacije i računanja" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">&#129504; Zamisli</button>
     <button id="board3d-toggle" title="Switch board view: 2D ⇄ 3D" style="background: var(--surface2); color: var(--text); border: 1px solid var(--surface2); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: 0.85rem;">&#9726; 3D</button>
     <button class="sidebar-toggle" id="settings-btn" title="Panel settings">&#9881; Settings</button>
   </div>
@@ -2306,6 +2308,47 @@
         <span class="status-value" id="threat-drill-best">--</span>
       </div>
       <div class="puzzle-feedback" id="threat-drill-feedback"></div>
+    </div>
+    <div class="panel" id="lines-panel" style="border-left-color: var(--green, #22c55e); display: none;">
+      <h2>&#128218; Linije otvaranja</h2>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span id="lines-mode-badge" style="font-size:0.72rem;padding:2px 8px;border-radius:10px;background:var(--surface3);color:var(--text);">--</span>
+        <strong id="lines-name" style="font-size:0.9rem;">--</strong>
+      </div>
+      <div id="lines-progress" style="font-size:0.75rem;color:var(--text-dim);margin-bottom:6px;"></div>
+      <div id="lines-say" style="font-size:0.85rem;line-height:1.45;min-height:2.6em;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button id="lines-hint-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">&#128161; Pokaži potez</button>
+        <button id="lines-again-btn" style="display:none;padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--accent);color:#fff;">&#8635; Ponovi odmah</button>
+        <button id="lines-next-btn" style="display:none;padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--blue);color:#fff;">Sledeća linija &#9654;</button>
+        <button id="lines-exit-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--red);">&#10006; Izađi</button>
+      </div>
+      <div id="lines-counts" style="font-size:0.78rem;color:var(--text-dim);margin-bottom:4px;"></div>
+      <div id="lines-list" style="font-size:0.8rem;max-height:260px;overflow-y:auto;"></div>
+    </div>
+    <div class="panel" id="viz-panel" style="border-left-color: var(--purple, #a855f7); display: none;">
+      <h2>&#129504; Zamisli liniju</h2>
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button class="viz-level-btn" data-level="1" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">Nivo 1 · 2 poteza</button>
+        <button class="viz-level-btn" data-level="2" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">Nivo 2 · 4 poteza</button>
+      </div>
+      <div id="viz-prompt" style="font-size:0.85rem;line-height:1.5;margin-bottom:8px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <input id="viz-answer" type="text" autocomplete="off" spellcheck="false" placeholder="npr. Nf7 ili Rxd8" style="flex:1;min-width:110px;padding:4px 8px;border-radius:4px;border:1px solid var(--surface3);background:var(--surface2);color:var(--text);font-size:0.85rem;">
+        <button id="viz-check-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--accent);color:#fff;">Proveri</button>
+        <button id="viz-giveup-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">Ne znam</button>
+      </div>
+      <div class="puzzle-feedback" id="viz-feedback"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;">
+        <button id="viz-replay-btn" style="display:none;padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">&#9654; Odigraj liniju</button>
+        <button id="viz-next-btn" style="display:none;padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--blue);color:#fff;">Sledeća &#9654;</button>
+        <button id="viz-exit-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--red);">&#10006; Izađi</button>
+      </div>
+      <div class="puzzle-info">
+        <span class="status-label">Niz:</span><span class="status-value" id="viz-streak">0</span>
+        <span class="status-label">Tačno:</span><span class="status-value" id="viz-score">0/0</span>
+        <span class="status-label">Rekord:</span><span class="status-value" id="viz-best">--</span>
+      </div>
     </div>
     <div class="panel" data-panel-id="history" style="border-left-color: var(--orange);">
       <h2>Move History</h2>
@@ -3338,6 +3381,13 @@
       pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
       onDragStart: function(source, piece, position, orientation) {
         if (chessGame.game_over()) return false;
+        if (activeTrainer) {
+          if (!activeTrainer.acceptsInput()) return false;
+          if ((chessGame.turn() === 'w' && piece.search(/^b/) !== -1) ||
+              (chessGame.turn() === 'b' && piece.search(/^w/) !== -1)) return false;
+          showLegalMoveDots(source);
+          return;
+        }
         if (learningMode) {
           // Lesson positions may put either color on move; allow the side
           // to move regardless of the player's game color.
@@ -3378,6 +3428,14 @@
 
     // Trigger capture animation
     if (move.captured) Animations.captureEffect(target, move.captured);
+
+    // Lines / visualization trainers judge the move locally
+    if (activeTrainer) {
+      if (activeTrainer.onMove(move)) return;
+      chessGame.undo();
+      board.position(chessGame.fen(), false);
+      return 'snapback';
+    }
 
     // Daily learning mission / apply mini-game: server judges the move
     if (learningMode) {
@@ -3451,7 +3509,8 @@
       return;
     }
     if (!chessGame || chessGame.game_over()) return;
-    if (!learningMode && chessGame.turn() !== playerColor[0]) return;
+    if (activeTrainer && !activeTrainer.acceptsInput()) return;
+    if (!learningMode && !activeTrainer && chessGame.turn() !== playerColor[0]) return;
     var piece = chessGame.get(sq);
     if (!piece || piece.color !== chessGame.turn()) return;
     sel3DSquare = sq;
@@ -3550,6 +3609,7 @@
     gameActive = true;
     Animations.init();
     initThreatModule();
+    initLinesAndVizModule();
 
     // 3D board toggle (header button is static — wire once)
     var b3btn = document.getElementById('board3d-toggle');
@@ -3675,7 +3735,7 @@
 
     // Show legal move dots on piece hover (before drag starts)
     $('#board').on('mouseover', '[class*="square-"]', function() {
-      if (chessGame.game_over() || puzzleMode || trainerMode || learningMode) return;
+      if (chessGame.game_over() || puzzleMode || trainerMode || learningMode || activeTrainer) return;
       if (chessGame.turn() !== playerColor[0]) return;
       var cls = $(this).attr('class') || '';
       var match = cls.match(/square-([a-h][1-8])/);
@@ -3915,6 +3975,12 @@
       return;
     }
     input.value = '';
+
+    if (activeTrainer) {
+      if (!activeTrainer.acceptsInput() || !activeTrainer.onMove(move)) chessGame.undo();
+      board.position(chessGame.fen(), false);
+      return;
+    }
 
     // Daily learning mission / apply mini-game: route typed moves too
     if (learningMode) {
@@ -4208,7 +4274,15 @@
     else loadPuzzles();
   }
 
+  function closeLinesAndViz() {
+    if (typeof linesState === 'undefined') return;
+    var panelOpen = function (id) { var el = document.getElementById(id); return el && el.style.display === 'block'; };
+    if (linesState || panelOpen('lines-panel')) exitLinesTrainer(true);
+    if (vizState || panelOpen('viz-panel')) exitVizTrainer(true);
+  }
+
   function togglePuzzleMode() {
+    if (!puzzleMode) closeLinesAndViz();
     puzzleMode = !puzzleMode;
     const panel = document.getElementById('puzzle-panel');
     const btn = document.getElementById('puzzle-mode-btn');
@@ -4564,6 +4638,7 @@
   }
 
   async function startMistakeTraining(filterGameId) {
+    closeLinesAndViz();
     try {
       var url = '/api/mistakes?limit=50' + (filterGameId ? '&game_id=' + encodeURIComponent(filterGameId) : '');
       const resp = await fetch(url);
@@ -4813,6 +4888,7 @@
   }
 
   function startThreatDrill() {
+    closeLinesAndViz();
     threatDrillMode = true;
     var panel = document.getElementById('threat-drill-panel');
     var btn = document.getElementById('threat-drill-btn');
@@ -5004,7 +5080,7 @@
 
   function isThreatCheckActive() {
     return threatCheckEnabled && typeof gameActive !== 'undefined' && gameActive &&
-      !puzzleMode && !trainerMode && !learningMode && !threatDrillMode;
+      !puzzleMode && !trainerMode && !learningMode && !threatDrillMode && !activeTrainer;
   }
 
   async function triggerInGameThreatCheckIfNeeded(fen) {
@@ -5136,6 +5212,486 @@
     var panel = document.getElementById('threat-check-panel');
     if (panel) panel.style.display = 'none';
     showPendingCoachReveals();
+  }
+
+  // ================================================================
+  //  OPENING LINES TRAINER & VISUALIZATION TRAINER
+  // ================================================================
+
+  // While a lines/viz drill is open, board moves go to activeTrainer
+  // ({acceptsInput(), onMove(move) -> keep?}) and the live-game poll pauses.
+  var activeTrainer = null;
+  var linesState = null;
+  var vizState = null;
+  var vizLevel = (function () {
+    try { return localStorage.getItem('viz_level') === '2' ? 2 : 1; } catch (e) { return 1; }
+  })();
+  var vizSeen = [];
+
+  function trainerMoveLabel(ply, san) {
+    var num = Math.floor(ply / 2) + 1;
+    return (ply % 2 === 0 ? num + '. ' : num + '... ') + san;
+  }
+
+  function stripSan(san) { return String(san || '').replace(/[+#!?]/g, ''); }
+
+  function showTrainerPanel(panelId, btnId, color) {
+    var panel = document.getElementById(panelId);
+    if (panel) {
+      if (panel.parentElement && panel.parentElement.firstElementChild !== panel) {
+        panel.parentElement.prepend(panel);
+      }
+      panel.style.display = 'block';
+      var boardEl = document.getElementById('board');
+      if (boardEl) boardEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    var btn = document.getElementById(btnId);
+    if (btn) { btn.style.background = color; btn.style.color = '#000'; }
+  }
+
+  function hideTrainerPanel(panelId, btnId) {
+    var panel = document.getElementById(panelId);
+    if (panel) panel.style.display = 'none';
+    var btn = document.getElementById(btnId);
+    if (btn) { btn.style.background = 'var(--surface2)'; btn.style.color = 'var(--text)'; }
+  }
+
+  // Close every other practice mode before a trainer takes the board.
+  function prepareTrainerBoard(except) {
+    if (learningMode) {
+      setMoveStatus('Prvo završi ili napusti dnevnu misiju.', 'error');
+      return false;
+    }
+    if (puzzleMode) togglePuzzleMode();
+    if (trainerMode) exitMistakeTraining();
+    if (threatDrillMode) exitThreatDrill();
+    if (except !== 'lines' && linesState) exitLinesTrainer(true);
+    if (except !== 'viz' && vizState) exitVizTrainer(true);
+    clearArrows();
+    clearDrillHighlights();
+    return true;
+  }
+
+  function restoreLiveGameBoard() {
+    clearArrows();
+    clearDrillHighlights();
+    fetch('/api/game').then(function (r) { return r.json(); }).then(function (state) {
+      if (state && state.fen) {
+        board.orientation(state.player_color || playerColor || 'white');
+        board.position(state.fen, false);
+        try { chessGame.load(state.fen); } catch (e) {}
+        lastFen = state.fen;
+        applyHighlights(state);
+      }
+    }).catch(function () { lastFen = null; poll(); });
+  }
+
+  function trainerMark(squares, color) {
+    if (boardMode3D && squares.length === 2) { drawArrow(squares[0], squares[1], color); return; }
+    highlightDrillSquares(squares, color);
+  }
+
+  // ---------------- Lines ----------------
+
+  function linesSay(html) {
+    var el = document.getElementById('lines-say');
+    if (el) el.innerHTML = html;
+  }
+
+  function linesEsc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function linesIsOwnPly(ply) {
+    return linesState && ((ply % 2 === 0) === (linesState.line.color === 'white'));
+  }
+
+  async function startLinesTrainer() {
+    if (!prepareTrainerBoard('lines')) return;
+    showTrainerPanel('lines-panel', 'lines-btn', 'var(--green)');
+    activeTrainer = {
+      acceptsInput: function () {
+        return !!linesState && !linesState.done && !linesState.busy && linesIsOwnPly(linesState.ply);
+      },
+      onMove: linesHandleMove
+    };
+    await linesRefreshList();
+    linesLoad(null);
+  }
+
+  function exitLinesTrainer(silent) {
+    linesState = null;
+    activeTrainer = null;
+    hideTrainerPanel('lines-panel', 'lines-btn');
+    if (!silent) restoreLiveGameBoard();
+  }
+
+  async function linesRefreshList() {
+    var list = document.getElementById('lines-list');
+    var counts = document.getElementById('lines-counts');
+    try {
+      var data = await (await fetch('/api/lines')).json();
+      if (!data.lines) throw new Error(data.error || 'no lines');
+      if (counts) {
+        counts.textContent = 'Za ponavljanje: ' + data.counts.due + ' · Novih: ' + data.counts.new +
+          ' · Zakazano: ' + data.counts.later;
+      }
+      if (!list) return;
+      list.innerHTML = '';
+      var group = null;
+      data.lines.forEach(function (ln) {
+        if (ln.group !== group) {
+          group = ln.group;
+          var h = document.createElement('div');
+          h.textContent = group;
+          h.style.cssText = 'margin:8px 0 3px;font-weight:600;color:var(--text-dim);font-size:0.75rem;text-transform:uppercase;';
+          list.appendChild(h);
+        }
+        var row = document.createElement('div');
+        row.className = 'lines-row';
+        row.dataset.lineId = ln.id;
+        row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:3px 4px;border-radius:4px;cursor:pointer;';
+        var dot = { 'new': '#9ca3af', 'due': '#f59e0b', 'later': '#22c55e' }[ln.status];
+        var label = { 'new': 'nova', 'due': 'ponovi', 'later': 'kutija ' + ln.box }[ln.status];
+        row.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:' + dot + ';flex:none;"></span>' +
+          '<span style="flex:1;">' + (ln.trap ? '&#9888;&#65039; ' : '') + linesEsc(ln.name) + '</span>' +
+          '<span style="color:var(--text-dim);font-size:0.72rem;">' + label + '</span>';
+        row.title = 'Klikni da vežbaš ovu liniju';
+        row.addEventListener('mouseenter', function () { row.style.background = 'var(--surface2)'; });
+        row.addEventListener('mouseleave', function () { row.style.background = ''; });
+        row.addEventListener('click', function () { linesLoad(ln.id); });
+        list.appendChild(row);
+      });
+    } catch (e) {
+      if (counts) counts.textContent = 'Linije nisu dostupne.';
+    }
+  }
+
+  async function linesLoad(lineId) {
+    var url = '/api/lines/next' + (lineId ? '?id=' + encodeURIComponent(lineId) : '');
+    try {
+      var data = await (await fetch(url)).json();
+      if (!data.line) {
+        linesState = null;
+        document.getElementById('lines-name').textContent = 'Sve je ponovljeno';
+        document.getElementById('lines-mode-badge').textContent = '✓';
+        document.getElementById('lines-progress').textContent = '';
+        linesSay('Danas nema linija za ponavljanje. &#127881; Izaberi neku iz liste ispod za dodatnu vežbu.');
+        return;
+      }
+      linesBegin(data.line, data.mode);
+    } catch (e) {
+      linesSay('Ne mogu da učitam liniju.');
+    }
+  }
+
+  function linesBegin(line, mode) {
+    linesState = { line: line, mode: mode, ply: 0, mistakes: 0, wrongAtPly: -1, done: false, busy: false, hinted: false };
+    clearDrillHighlights(); clearArrows();
+    chessGame.reset();
+    board.orientation(line.color);
+    board.position('start', false);
+    document.getElementById('lines-name').textContent = line.name;
+    var badge = document.getElementById('lines-mode-badge');
+    badge.textContent = mode === 'learn' ? 'Uči' : 'Ponovi';
+    badge.style.background = mode === 'learn' ? 'var(--blue)' : 'var(--orange)';
+    badge.style.color = mode === 'learn' ? '#fff' : '#000';
+    document.getElementById('lines-again-btn').style.display = 'none';
+    document.getElementById('lines-next-btn').style.display = 'none';
+    document.getElementById('lines-hint-btn').style.display = mode === 'learn' ? 'none' : '';
+    document.querySelectorAll('.lines-row').forEach(function (r) {
+      r.style.outline = r.dataset.lineId === line.id ? '1px solid var(--accent)' : '';
+    });
+    linesSay(mode === 'learn'
+      ? 'Nova linija. Pratićeš strelicu i objašnjenje — igraj označeni potez.'
+      : 'Ponavljanje iz glave. Igraj potez koji znaš iz ove linije.');
+    linesAdvance();
+  }
+
+  function linesUpdateProgress() {
+    var st = linesState;
+    if (!st) return;
+    var own = 0, done = 0;
+    for (var i = 0; i < st.line.moves.length; i++) {
+      if (linesIsOwnPly(i)) { own++; if (i < st.ply) done++; }
+    }
+    document.getElementById('lines-progress').textContent =
+      'Potez ' + done + '/' + own + (st.mistakes ? ' · greške: ' + st.mistakes : '');
+  }
+
+  function linesShowExpected(withNote) {
+    var st = linesState;
+    var san = st.line.moves[st.ply];
+    var tmp = new Chess(chessGame.fen());
+    var mv = tmp.move(san);
+    if (mv) trainerMark([mv.from, mv.to], '#22c55e');
+    var note = st.line.notes[String(st.ply)] || '';
+    return '<b>' + linesEsc(trainerMoveLabel(st.ply, san)) + '</b>' + (withNote && note ? ' — ' + linesEsc(note) : '');
+  }
+
+  function linesAdvance() {
+    var st = linesState;
+    if (!st) return;
+    linesUpdateProgress();
+    if (st.ply >= st.line.moves.length) { linesFinish(); return; }
+    if (!linesIsOwnPly(st.ply)) {
+      st.busy = true;
+      setTimeout(function () {
+        if (linesState !== st) return;
+        var san = st.line.moves[st.ply];
+        var mv = chessGame.move(san);
+        board.position(chessGame.fen(), true);
+        clearDrillHighlights(); clearArrows();
+        if (mv) trainerMark([mv.from, mv.to], '#f59e0b');
+        var note = st.line.notes[String(st.ply)];
+        st.lastOpp = 'Protivnik: <b>' + linesEsc(trainerMoveLabel(st.ply, san)) + '</b>' +
+          (note ? ' — ' + linesEsc(note) : '');
+        st.ply++;
+        st.busy = false;
+        linesAdvance();
+      }, 650);
+      return;
+    }
+    var prefix = st.lastOpp ? st.lastOpp + '<br>' : (st.lastOwn ? st.lastOwn + '<br>' : '');
+    if (st.mode === 'learn') {
+      linesSay(prefix + 'Igraj ' + linesShowExpected(true));
+    } else {
+      linesSay(prefix + 'Tvoj potez — šta igraš ovde?');
+    }
+    st.lastOpp = null;
+  }
+
+  function linesHandleMove(move) {
+    var st = linesState;
+    if (!st || st.done) return false;
+    var expected = st.line.moves[st.ply];
+    if (stripSan(move.san) === stripSan(expected)) {
+      var note = st.line.notes[String(st.ply)] || '';
+      st.lastOwn = '&#10003; <b>' + linesEsc(trainerMoveLabel(st.ply, move.san)) + '</b>' +
+        (note && st.mode !== 'learn' ? ' — ' + linesEsc(note) : '');
+      st.ply++;
+      st.hinted = false;
+      clearDrillHighlights(); clearArrows();
+      setTimeout(function () {
+        board.position(chessGame.fen(), false);
+        if (linesState === st) linesAdvance();
+      }, 0);
+      return true;
+    }
+    if (st.wrongAtPly !== st.ply) { st.mistakes++; st.wrongAtPly = st.ply; }
+    linesUpdateProgress();
+    linesSay('&#10007; ' + linesEsc(move.san) + ' nije potez iz ove linije. Ovde se igra ' + linesShowExpected(true) +
+      '<br><span style="color:var(--text-dim)">Odigraj ga da nastaviš.</span>');
+    return false;
+  }
+
+  function linesHint() {
+    var st = linesState;
+    if (!st || st.done || !linesIsOwnPly(st.ply)) return;
+    if (st.wrongAtPly !== st.ply) { st.mistakes++; st.wrongAtPly = st.ply; }
+    linesUpdateProgress();
+    linesSay('Nagoveštaj (računa se kao greška): ' + linesShowExpected(true));
+  }
+
+  async function linesFinish() {
+    var st = linesState;
+    st.done = true;
+    clearDrillHighlights(); clearArrows();
+    var msg = (st.lastOwn ? st.lastOwn + '<br>' : '');
+    try {
+      var resp = await fetch('/api/lines/result', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ line_id: st.line.id, mistakes: st.mistakes })
+      });
+      var entry = await resp.json();
+      if (st.mistakes === 0) {
+        var days = Math.max(1, Math.round((new Date(entry.due) - new Date()) / 86400000));
+        msg += '&#127881; <b>Linija bez greške!</b> Sledeće ponavljanje za ' + days + (days === 1 ? ' dan.' : ' dana.');
+      } else {
+        msg += 'Linija završena, greške: <b>' + st.mistakes + '</b>. Vraća se za 10 minuta — ponavljanje je ono što je urezuje.';
+      }
+    } catch (e) {
+      msg += 'Linija završena (rezultat nije sačuvan).';
+    }
+    linesSay(msg);
+    document.getElementById('lines-hint-btn').style.display = 'none';
+    document.getElementById('lines-again-btn').style.display = '';
+    document.getElementById('lines-next-btn').style.display = '';
+    linesRefreshList();
+  }
+
+  // ---------------- Visualization ----------------
+
+  async function startVizTrainer() {
+    if (!prepareTrainerBoard('viz')) return;
+    showTrainerPanel('viz-panel', 'viz-btn', 'var(--purple, #a855f7)');
+    activeTrainer = { acceptsInput: function () { return false; }, onMove: function () { return false; } };
+    vizSeen = [];
+    vizSetLevel(vizLevel);
+    try {
+      var stats = await (await fetch('/api/viz/stats')).json();
+      vizShowStats(stats);
+    } catch (e) {}
+  }
+
+  function exitVizTrainer(silent) {
+    if (vizState) vizState.replayToken = null;
+    vizState = null;
+    activeTrainer = null;
+    hideTrainerPanel('viz-panel', 'viz-btn');
+    if (!silent) restoreLiveGameBoard();
+  }
+
+  function vizSetLevel(level) {
+    vizLevel = level;
+    try { localStorage.setItem('viz_level', String(level)); } catch (e) {}
+    document.querySelectorAll('.viz-level-btn').forEach(function (b) {
+      var on = Number(b.dataset.level) === level;
+      b.style.background = on ? 'var(--accent)' : 'var(--surface3)';
+      b.style.color = on ? '#fff' : 'var(--text)';
+    });
+    vizNext();
+  }
+
+  function vizShowStats(stats) {
+    var lv = (stats && stats.levels && stats.levels[String(vizLevel)]) || { attempts: 0, correct: 0, streak: 0, best: 0 };
+    document.getElementById('viz-streak').textContent = lv.streak;
+    document.getElementById('viz-score').textContent = lv.correct + '/' + lv.attempts;
+    document.getElementById('viz-best').textContent = lv.best || '--';
+  }
+
+  async function vizNext() {
+    var fb = document.getElementById('viz-feedback');
+    fb.textContent = ''; fb.className = 'puzzle-feedback';
+    document.getElementById('viz-replay-btn').style.display = 'none';
+    document.getElementById('viz-next-btn').style.display = 'none';
+    var input = document.getElementById('viz-answer');
+    input.value = ''; input.disabled = false;
+    document.getElementById('viz-check-btn').disabled = false;
+    document.getElementById('viz-giveup-btn').disabled = false;
+    clearDrillHighlights(); clearArrows();
+    var q = '?level=' + vizLevel + (vizSeen.length ? '&exclude=' + vizSeen.join(',') : '');
+    try {
+      var resp = await fetch('/api/viz/drill' + q);
+      var drill = await resp.json();
+      if (!resp.ok) throw new Error(drill.error || 'no drill');
+      vizState = { drill: drill, answered: false };
+      vizSeen.push(drill.id);
+      chessGame.load(drill.fen);
+      board.orientation(drill.side);
+      board.position(drill.fen, false);
+      var who = drill.side === 'white' ? 'beli' : 'crni';
+      document.getElementById('viz-prompt').innerHTML =
+        'Figure se <b>ne pomeraju</b>. Zamisli da se na tabli odigra:<div style="font-size:1.05rem;margin:6px 0;font-family:monospace;color:var(--accent);">' +
+        linesEsc(drill.shown_text) + '</div>Šta sada igra <b>' + who + '</b>? Upiši potez.';
+      vizStatsRefresh();
+      setTimeout(function () { input.focus({ preventScroll: true }); }, 50);
+    } catch (e) {
+      document.getElementById('viz-prompt').textContent = 'Nema zadataka za ovaj nivo.';
+    }
+  }
+
+  function vizStatsRefresh() {
+    fetch('/api/viz/stats').then(function (r) { return r.json(); }).then(vizShowStats).catch(function () {});
+  }
+
+  async function vizCheck(giveUp) {
+    if (!vizState || vizState.answered) return;
+    var input = document.getElementById('viz-answer');
+    var answer = input.value.trim();
+    var fb = document.getElementById('viz-feedback');
+    if (!giveUp && !answer) { fb.textContent = 'Upiši potez, npr. Nf7.'; fb.className = 'puzzle-feedback hint'; return; }
+    try {
+      var resp = await fetch('/api/viz/check', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: vizState.drill.id, level: vizState.drill.level, answer: answer, give_up: !!giveUp })
+      });
+      var res = await resp.json();
+      if (!resp.ok) throw new Error(res.error || 'error');
+      if (!giveUp && !res.legal) {
+        fb.innerHTML = '&#129300; „' + linesEsc(answer) + '“ nije legalan potez u zamišljenoj poziciji. Proveri gde su figure posle tih poteza.';
+        fb.className = 'puzzle-feedback hint';
+        return;
+      }
+      vizState.answered = true;
+      vizState.result = res;
+      input.disabled = true;
+      document.getElementById('viz-check-btn').disabled = true;
+      document.getElementById('viz-giveup-btn').disabled = true;
+      var html;
+      if (res.correct) {
+        html = '&#9989; <b>Tačno — ' + linesEsc(res.your_san) + '!</b>' + (res.mate ? ' Mat!' : '') +
+          ' Video si poziciju bez table.';
+        fb.className = 'puzzle-feedback correct';
+      } else {
+        html = (giveUp ? '' : '&#10060; ' + linesEsc(res.your_san) + ' nije rešenje. ') +
+          'Tačno je <b>' + linesEsc(res.solution_san) + '</b>.';
+        fb.className = 'puzzle-feedback incorrect';
+      }
+      html += '<div style="margin-top:4px;color:var(--text-dim);font-size:0.8rem;">Cela linija: ' + linesEsc(res.line_text) + '</div>';
+      fb.innerHTML = html;
+      if (res.stats) vizShowStats(res.stats);
+      document.getElementById('viz-replay-btn').style.display = '';
+      document.getElementById('viz-next-btn').style.display = '';
+      vizReplay();
+    } catch (e) {
+      fb.textContent = 'Greška pri proveri.';
+      fb.className = 'puzzle-feedback hint';
+    }
+  }
+
+  // Play the whole solution on the board so the player sees what they had to imagine.
+  function vizReplay() {
+    if (!vizState || !vizState.result) return;
+    var token = {};
+    vizState.replayToken = token;
+    var res = vizState.result;
+    var game = new Chess(vizState.drill.fen);
+    board.position(game.fen(), false);
+    clearDrillHighlights(); clearArrows();
+    var i = 0;
+    (function step() {
+      if (!vizState || vizState.replayToken !== token || i >= res.line_uci.length) return;
+      var uci = res.line_uci[i];
+      var mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+      board.position(game.fen(), true);
+      if (mv) trainerMark([mv.from, mv.to], i === vizState.drill.shown_count ? '#22c55e' : '#a855f7');
+      i++;
+      setTimeout(step, i === vizState.drill.shown_count ? 1400 : 900);
+    })();
+  }
+
+  function initLinesAndVizModule() {
+    var b;
+    if ((b = document.getElementById('lines-btn'))) b.addEventListener('click', function () {
+      if (linesState || document.getElementById('lines-panel').style.display === 'block') exitLinesTrainer();
+      else startLinesTrainer();
+    });
+    if ((b = document.getElementById('lines-exit-btn'))) b.addEventListener('click', function () { exitLinesTrainer(); });
+    if ((b = document.getElementById('lines-hint-btn'))) b.addEventListener('click', linesHint);
+    if ((b = document.getElementById('lines-again-btn'))) b.addEventListener('click', function () {
+      if (linesState) linesBegin(linesState.line, 'review');
+    });
+    if ((b = document.getElementById('lines-next-btn'))) b.addEventListener('click', function () { linesLoad(null); });
+
+    if ((b = document.getElementById('viz-btn'))) b.addEventListener('click', function () {
+      if (document.getElementById('viz-panel').style.display === 'block') exitVizTrainer();
+      else startVizTrainer();
+    });
+    if ((b = document.getElementById('viz-exit-btn'))) b.addEventListener('click', function () { exitVizTrainer(); });
+    if ((b = document.getElementById('viz-check-btn'))) b.addEventListener('click', function () { vizCheck(false); });
+    if ((b = document.getElementById('viz-giveup-btn'))) b.addEventListener('click', function () { vizCheck(true); });
+    if ((b = document.getElementById('viz-replay-btn'))) b.addEventListener('click', vizReplay);
+    if ((b = document.getElementById('viz-next-btn'))) b.addEventListener('click', vizNext);
+    document.querySelectorAll('.viz-level-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { vizSetLevel(Number(btn.dataset.level)); });
+    });
+    var input = document.getElementById('viz-answer');
+    if (input) input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); vizCheck(false); }
+    });
   }
 
   function initThreatModule() {
@@ -5276,6 +5832,7 @@
   }
 
   async function learningStart() {
+    closeLinesAndViz();
     if (puzzleMode || trainerMode) {
       setMoveStatus('Finish or exit the current practice mode first, then start the mission.', 'error');
       return;
@@ -7392,7 +7949,7 @@
         initBoard(state.player_color || 'white');
       }
 
-      if (state.fen !== lastFen && !puzzleMode && !trainerMode && !learningMode && !threatDrillMode) {
+      if (state.fen !== lastFen && !puzzleMode && !trainerMode && !learningMode && !threatDrillMode && !activeTrainer) {
         board.position(state.fen, true);
         // Keep chess.js in sync with server state
         try { chessGame.load(state.fen); } catch(e) {}
@@ -7448,7 +8005,7 @@
 
       // Check orientation
       const expectedOrientation = state.player_color === 'black' ? 'black' : 'white';
-      if (board.orientation() !== expectedOrientation) {
+      if (!activeTrainer && !threatDrillMode && board.orientation() !== expectedOrientation) {
         board.orientation(expectedOrientation);
       }
 

@@ -36,6 +36,7 @@ def _get_coach_modules():
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 _DATA_DIR = _PROJECT_ROOT / "data"
 _PUZZLES_DIR = _PROJECT_ROOT / "puzzles"
+_REPERTOIRE_FILE = _PROJECT_ROOT / "lessons" / "repertoire.json"
 _DASHBOARD_HTML = Path(__file__).resolve().parent / "dashboard.html"
 
 _PENDING_MOVE_FILE = _DATA_DIR / "pending_move.json"
@@ -1302,6 +1303,16 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._handle_threats_drill()
         elif path == "/api/coach/hint":
             self._handle_coach_hint()
+        elif path == "/api/lines":
+            self._handle_lines_overview()
+        elif path == "/api/lines/next":
+            self._handle_lines_next()
+        elif path == "/api/viz/drill":
+            self._handle_viz_drill()
+        elif path == "/api/viz/stats":
+            from scripts.viz_trainer import load_stats as _viz_load_stats
+
+            self._json_response(_viz_load_stats(self._viz_stats_path()))
         else:
             self.send_error(404)
 
@@ -1344,6 +1355,10 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._handle_threats_check()
         elif self.path == "/api/threats/result":
             self._handle_threats_result()
+        elif self.path == "/api/lines/result":
+            self._handle_lines_result()
+        elif self.path == "/api/viz/check":
+            self._handle_viz_check()
         else:
             self.send_error(404)
 
@@ -1434,6 +1449,147 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
     # -----------------------------------------------------------------------
     # Threat-awareness endpoints
     # -----------------------------------------------------------------------
+
+    # ── Opening lines trainer ───────────────────────────────────────────
+
+    def _query_params(self) -> dict:
+        from urllib.parse import parse_qs, urlsplit
+
+        return {k: v[-1] for k, v in parse_qs(urlsplit(self.path).query).items()}
+
+    def _lines_progress_path(self) -> Path:
+        return _DATA_DIR / "learning" / "lines_progress.json"
+
+    def _load_repertoire_or_error(self):
+        from scripts.lines_trainer import load_repertoire
+
+        try:
+            return load_repertoire(_REPERTOIRE_FILE)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            self._json_response({"error": f"repertoire unavailable: {exc}"}, 500)
+            return None
+
+    def _handle_lines_overview(self) -> None:
+        """GET /api/lines → every line with its schedule state."""
+        from scripts.lines_trainer import lines_overview, load_progress
+
+        lines = self._load_repertoire_or_error()
+        if lines is None:
+            return
+        progress = load_progress(self._lines_progress_path())
+        self._json_response(lines_overview(lines, progress))
+
+    def _handle_lines_next(self) -> None:
+        """GET /api/lines/next?color=&id= → {line, mode} or {line: null}.
+
+        With ``id`` the named line is returned (learn mode if never played,
+        otherwise review); without it the scheduler picks the next one.
+        """
+        from datetime import datetime
+
+        from scripts.lines_trainer import line_status, load_progress, next_line
+
+        lines = self._load_repertoire_or_error()
+        if lines is None:
+            return
+        params = self._query_params()
+        progress = load_progress(self._lines_progress_path())
+        line_id = params.get("id")
+        if line_id:
+            match = next((ln for ln in lines if ln["id"] == line_id), None)
+            if match is None:
+                self._json_response({"error": "unknown line"}, 404)
+                return
+            status = line_status(progress["lines"].get(line_id), datetime.now())
+            self._json_response({"line": match, "mode": "learn" if status == "new" else "review"})
+            return
+        color = params.get("color")
+        picked = next_line(lines, progress, color=color if color in ("white", "black") else None)
+        if picked is None:
+            self._json_response({"line": None, "mode": None})
+            return
+        line, mode = picked
+        self._json_response({"line": line, "mode": mode})
+
+    def _handle_lines_result(self) -> None:
+        """POST /api/lines/result {line_id, mistakes} → updated schedule entry."""
+        from scripts.lines_trainer import record_line_result
+
+        data = self._read_json_body()
+        if data is None:
+            return
+        lines = self._load_repertoire_or_error()
+        if lines is None:
+            return
+        line_id = data.get("line_id")
+        if not any(ln["id"] == line_id for ln in lines):
+            self._json_response({"error": "unknown line"}, 400)
+            return
+        try:
+            mistakes = int(data.get("mistakes", 0))
+        except (TypeError, ValueError):
+            self._json_response({"error": "mistakes must be an integer"}, 400)
+            return
+        entry = record_line_result(self._lines_progress_path(), line_id, mistakes)
+        self._json_response({"line_id": line_id, **entry})
+
+    # ── Visualization trainer ───────────────────────────────────────────
+
+    def _viz_stats_path(self) -> Path:
+        return _DATA_DIR / "learning" / "viz_stats.json"
+
+    def _viz_level(self, raw) -> int | None:
+        from scripts.viz_trainer import LEVELS
+
+        try:
+            level = int(raw)
+        except (TypeError, ValueError):
+            return None
+        return level if level in LEVELS else None
+
+    def _handle_viz_drill(self) -> None:
+        """GET /api/viz/drill?level=1&exclude=a,b → drill without the answer."""
+        from scripts.viz_trainer import pick_drill
+
+        params = self._query_params()
+        level = self._viz_level(params.get("level", "1"))
+        if level is None:
+            self._json_response({"error": "level must be 1 or 2"}, 400)
+            return
+        exclude = set(filter(None, params.get("exclude", "").split(",")))
+        drill = pick_drill(_PUZZLES_DIR, level, exclude)
+        if drill is None:
+            self._json_response({"error": "no drills"}, 404)
+            return
+        self._json_response(drill)
+
+    def _handle_viz_check(self) -> None:
+        """POST /api/viz/check {id, level, answer | give_up} → grade + full line; records stats."""
+        from scripts.viz_trainer import check_answer, find_item, record_result
+
+        data = self._read_json_body()
+        if data is None:
+            return
+        level = self._viz_level(data.get("level"))
+        if level is None:
+            self._json_response({"error": "level must be 1 or 2"}, 400)
+            return
+        item = find_item(_PUZZLES_DIR, str(data.get("id", "")))
+        if item is None:
+            self._json_response({"error": "unknown drill"}, 404)
+            return
+        give_up = bool(data.get("give_up"))
+        try:
+            result = check_answer(item, level, "" if give_up else str(data.get("answer", "")))
+        except ValueError as exc:
+            self._json_response({"error": str(exc)}, 400)
+            return
+        if result["legal"] or give_up:
+            # An unparseable answer is a typo, not a miss: let them retype.
+            result["stats"] = record_result(
+                self._viz_stats_path(), level, result["correct"], item["id"]
+            )
+        self._json_response(result)
 
     def _threats_engine(self):
         """Return a ChessEngine for threat analysis, or None if unavailable."""

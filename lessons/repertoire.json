@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "description": "Beginner repertoire: Italian Game as White, 1...e5 vs 1.e4 and 1...d5 vs 1.d4 as Black. Notes keyed by ply index (0 = White's first move).",
+  "lines": [
+    {
+      "id": "w-italian-giuoco",
+      "name": "Italijanka: Giuoco Piano",
+      "color": "white",
+      "group": "Beli: Italijanka",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d3", "d6", "O-O", "O-O", "Re1"],
+      "notes": {
+        "0": "Pešak u centar — otvara put lovcu i dami.",
+        "1": "Crni takođe zauzima centar.",
+        "2": "Skakač napada pešaka e5 i ide ka centru.",
+        "3": "Crni brani e5 skakačem.",
+        "4": "Lovac gađa f7 — najslabije polje crnog, brani ga samo kralj.",
+        "5": "Crni lovac sada gađa tvoje f2.",
+        "6": "Pripremaš d4 i oduzimaš polje d4 crnom skakaču.",
+        "7": "Skakač napada tvog pešaka e4.",
+        "8": "Mirno braniš e4 i otvaraš lovca c1.",
+        "10": "Rokada — kralj na sigurno, top kreće ka centru.",
+        "12": "Top podržava e4. Sve je razvijeno — sad traži plan (d4, Nbd2-f1-g3)."
+      }
+    },
+    {
+      "id": "w-italian-two-knights",
+      "name": "Italijanka: protiv 3...Nf6",
+      "color": "white",
+      "group": "Beli: Italijanka",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "d3", "Be7", "O-O", "O-O", "Re1", "d6", "c3"],
+      "notes": {
+        "0": "Pešak u centar.",
+        "2": "Razvoj sa napadom na e5.",
+        "4": "Lovac ka f7.",
+        "5": "Crni napada tvog pešaka e4.",
+        "6": "Braniš e4 pešakom — solidno. (Ng5 je oštro, ali lako se pogreši.)",
+        "8": "Rokada.",
+        "10": "Top iza pešaka e4.",
+        "12": "Pripremaš d4 i povlačenje lovca na c2 ako ga napadnu sa Na5."
+      }
+    },
+    {
+      "id": "w-italian-blackburne-trap",
+      "name": "Zamka: 3...Nd4 (ne uzimaj e5!)",
+      "color": "white",
+      "group": "Beli: Italijanka",
+      "trap": true,
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nd4", "Nxd4", "exd4", "O-O"],
+      "notes": {
+        "0": "Pešak u centar.",
+        "2": "Skakač napada e5.",
+        "4": "Lovac ka f7.",
+        "5": "Zamka! Pešak e5 izgleda nebranjen.",
+        "6": "Menjaj skakača. Ne Nxe5?? — posle Qg5! crni napada g2 i skakača odjednom.",
+        "7": "Crni je uzeo nazad; njegov pešak na d4 je daleko od kuće.",
+        "8": "Rokada. Crni je izgubio vreme, ti si razvijeniji."
+      }
+    },
+    {
+      "id": "w-vs-philidor",
+      "name": "Protiv 2...d6 (Filidor)",
+      "color": "white",
+      "group": "Beli: drugi odgovori crnog",
+      "moves": ["e4", "e5", "Nf3", "d6", "d4", "exd4", "Nxd4", "Nf6", "Nc3", "Be7", "Bc4", "O-O", "O-O"],
+      "notes": {
+        "0": "Pešak u centar.",
+        "2": "Napad na e5.",
+        "3": "Crni pasivno brani e5 pešakom.",
+        "4": "Napadni centar dok crni stoji pasivno.",
+        "6": "Uzmi nazad — skakač u centru stoji odlično.",
+        "7": "Crni napada e4.",
+        "8": "Razvoj koji brani e4.",
+        "10": "Lovac na aktivnu dijagonalu ka f7.",
+        "12": "Rokada — imaš više prostora i bolji razvoj."
+      }
+    },
+    {
+      "id": "w-vs-sicilian-alapin",
+      "name": "Protiv Sicilijanke: 2.c3",
+      "color": "white",
+      "group": "Beli: drugi odgovori crnog",
+      "moves": ["e4", "c5", "c3", "d5", "exd5", "Qxd5", "d4", "Nf6", "Nf3", "e6", "Be2", "Nc6", "O-O"],
+      "notes": {
+        "0": "Pešak u centar.",
+        "1": "Sicilijanka — crni napada d4 sa strane.",
+        "2": "Pripremaš d4 da dobiješ dva pešaka u centru.",
+        "4": "Uzmi — crna dama mora rano da izađe.",
+        "6": "Sada imaš pešaka u centru, a dama crnog će biti meta.",
+        "8": "Razvoj.",
+        "10": "Skromno ali sigurno — spremaš rokadu.",
+        "12": "Rokada. Kasnije Nc3 ili c4 sa tempom na damu."
+      }
+    },
+    {
+      "id": "w-vs-french-advance",
+      "name": "Protiv Francuske: 3.e5",
+      "color": "white",
+      "group": "Beli: drugi odgovori crnog",
+      "moves": ["e4", "e6", "d4", "d5", "e5", "c5", "c3", "Nc6", "Nf3", "Qb6", "Be2", "cxd4", "cxd4"],
+      "notes": {
+        "0": "Pešak u centar.",
+        "2": "Drugi pešak u centar.",
+        "4": "Napred — crni skakač više nema polje f6.",
+        "5": "Crni napada tvoj lanac pešaka u korenu (d4).",
+        "6": "Braniš d4 pešakom.",
+        "8": "Još jedna zaštita za d4.",
+        "9": "Crni napada d4 i b2.",
+        "10": "Razvoj i priprema rokade.",
+        "12": "Uzmi nazad — centar ostaje tvoj."
+      }
+    },
+    {
+      "id": "w-vs-caro-advance",
+      "name": "Protiv Karo-Kana: 3.e5",
+      "color": "white",
+      "group": "Beli: drugi odgovori crnog",
+      "moves": ["e4", "c6", "d4", "d5", "e5", "Bf5", "Nf3", "e6", "Be2", "c5", "Be3"],
+      "notes": {
+        "0": "Pešak u centar.",
+        "2": "Drugi pešak u centar.",
+        "4": "Uzimaš prostor — crnom je teže da se razvije.",
+        "5": "Crni izvodi lovca pre nego što zatvori lanac sa e6.",
+        "6": "Razvoj, brani d4.",
+        "8": "Mirno: priprema rokade.",
+        "9": "Crni napada d4.",
+        "10": "Lovac brani d4 i čeka da li će crni uzeti."
+      }
+    },
+    {
+      "id": "b-vs-italian",
+      "name": "Crni protiv Italijanke",
+      "color": "black",
+      "group": "Crni protiv 1.e4",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d3", "d6", "O-O", "O-O", "Re1", "a6"],
+      "notes": {
+        "1": "Pešak u centar, kao beli.",
+        "2": "Beli napada e5.",
+        "3": "Braniš e5 i razvijaš skakača.",
+        "4": "Beli lovac gađa tvoje f7.",
+        "5": "Ti radiš isto — tvoj lovac gađa f2.",
+        "6": "Beli sprema d4.",
+        "7": "Razvoj sa napadom na e4.",
+        "9": "Braniš e5 i otvaraš lovca c8.",
+        "11": "Rokada.",
+        "13": "Rupa za lovca na a7 — ako beli igra d4 ili b4, lovac se ne gubi."
+      }
+    },
+    {
+      "id": "b-vs-scholar",
+      "name": "Odbrana od Školskog mata",
+      "color": "black",
+      "group": "Crni protiv 1.e4",
+      "trap": true,
+      "moves": ["e4", "e5", "Qh5", "Nc6", "Bc4", "g6", "Qf3", "Nf6"],
+      "notes": {
+        "1": "Pešak u centar.",
+        "2": "Dama rano! Preti Qxe5+, a uskoro i Qxf7#.",
+        "3": "Braniš e5.",
+        "4": "Sada beli preti Qxf7# — dama i lovac zajedno gađaju f7.",
+        "5": "Oteraj damu! (Nikako Nf6?? — Qxf7# je mat.)",
+        "6": "Opet preti mat na f7!",
+        "7": "Skakač zatvara put dami do f7. Mat je sprečen, a ti si se razvio — beli je samo gubio vreme."
+      }
+    },
+    {
+      "id": "b-vs-scotch",
+      "name": "Crni protiv Škotske",
+      "color": "black",
+      "group": "Crni protiv 1.e4",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4", "Bc5", "Be3", "Qf6", "c3", "Nge7"],
+      "notes": {
+        "1": "Pešak u centar.",
+        "3": "Braniš e5.",
+        "4": "Beli odmah otvara centar.",
+        "5": "Uzmi pešaka.",
+        "7": "Lovac napada skakača na d4.",
+        "9": "Još jedan napad na d4 — beli mora stalno da ga brani.",
+        "11": "Razvij skakača preko e7 (f6 je zauzeto damom). Sledi rokada."
+      }
+    },
+    {
+      "id": "b-vs-ruy-lopez",
+      "name": "Crni protiv Španske",
+      "color": "black",
+      "group": "Crni protiv 1.e4",
+      "moves": ["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7", "Re1", "b5", "Bb3", "d6", "c3", "O-O"],
+      "notes": {
+        "1": "Pešak u centar.",
+        "3": "Braniš e5.",
+        "4": "Beli lovac napada skakača koji brani e5.",
+        "5": "Pitaj lovca šta hoće.",
+        "7": "Razvoj sa napadom na e4.",
+        "9": "Mirno razvijanje, spremaš rokadu.",
+        "10": "Sada beli stvarno preti Bxc6 i Nxe5.",
+        "11": "Oteraj lovca — više ne može da uzme c6.",
+        "13": "Braniš e5 zauvek i otvaraš lovca c8.",
+        "15": "Rokada — razvoj je završen."
+      }
+    },
+    {
+      "id": "b-vs-qgd",
+      "name": "Crni protiv Damin gambita",
+      "color": "black",
+      "group": "Crni protiv 1.d4",
+      "moves": ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "Bg5", "Be7", "e3", "O-O", "Nf3", "h6", "Bh4", "b6"],
+      "notes": {
+        "1": "Pešak u centar.",
+        "2": "Beli nudi pešaka da skrene tvoj d5 iz centra.",
+        "3": "Ne uzimaj — drži d5 pešakom e6 i otvori lovca f8.",
+        "5": "Razvoj.",
+        "6": "Beli vezuje skakača za damu.",
+        "7": "Prekidaš vezivanje.",
+        "9": "Rokada.",
+        "11": "Pitaj lovca — mora da odluči gde stoji.",
+        "13": "Spremaš Bb7: tvoj 'loš' lovac dobija dijagonalu."
+      }
+    },
+    {
+      "id": "b-vs-london",
+      "name": "Crni protiv Londonskog sistema",
+      "color": "black",
+      "group": "Crni protiv 1.d4",
+      "moves": ["d4", "d5", "Bf4", "Nf6", "e3", "e6", "Nf3", "Bd6", "Bg3", "O-O", "Bd3", "c5"],
+      "notes": {
+        "1": "Pešak u centar.",
+        "3": "Razvoj.",
+        "5": "Otvaraš lovca f8.",
+        "7": "Nudiš zamenu lovaca — beli lovac sa f4 je njegova najbolja figura.",
+        "9": "Rokada.",
+        "11": "Napadni centar sa strane — tako crni dobija igru."
+      }
+    }
+  ]
+}

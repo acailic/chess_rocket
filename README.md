@@ -119,6 +119,7 @@ Claude adjusts explanation depth to your level:
 - Level-appropriate opening suggestions
 - Interactive opening quizzes
 - Opening trap refutation puzzles
+- **📚 Opening lines trainer** (dashboard): 13-line beginner repertoire (`lessons/repertoire.json` — Italian as White, 1...e5 / 1...d5 as Black, plus trap lines), a one-line "why" for every move, *Learn* mode (arrow + reason) and *Review* mode (from memory) with a Leitner schedule (1d → 3d → 7d → 14d → 30d, any mistake → retry in 10 min)
 
 ### Spaced Repetition (SM-2 Algorithm)
 - Automatic mistake card creation
@@ -150,6 +151,7 @@ Claude adjusts explanation depth to your level:
 - Real-time board updates via polling
 - **Game Review panel** (chess.com-style): scrubbable eval graph with win probability + mistake markers, move-classification summary bar, "played like ~X Elo" performance estimate, opening/middlegame/endgame phase accuracy (Aimchess-style) with click-to-train, key-moment chips, and 30-day progress trend tiles
 - **Puzzle modes** (Lichess/chess.com-style): Practice, 🔥 Streak (sudden death, ramping difficulty, 1 skip, best-streak record), ⚡ Rush (3:00 timer, +2s per solve, combo multipliers, −10s per miss, 3 lives)
+- **🧠 Visualization trainer** ("Zamisli liniju"): the board stays on the start position, the first 2 (level 1) or 4 (level 2) moves of a verified tactic are given as text, and you type the next move; afterwards the whole line is replayed on the board
 - **3D board view** (three.js/WebGL): toggle 2D ⇄ 3D from the header or Settings — real 3D piece models (CC-BY Jarlan Perez), drag to rotate the camera, scroll to zoom, click piece → click square to move, 3D last-move/check highlights, legal-move dots, and best-move arrows; the layout, eval graph, puzzles, and review flows all work in 3D
 
 ### Post-Game Analysis
