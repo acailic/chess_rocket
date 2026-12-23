@@ -2,11 +2,14 @@
 """Export progress reports and game summaries as markdown."""
 
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent.parent / "data"
+DATA_DIR = Path(
+    os.environ.get("CHESS_ROCKET_DATA_DIR") or Path(__file__).parent.parent / "data"
+)
 PROGRESS_FILE = DATA_DIR / "progress.json"
 SESSIONS_DIR = DATA_DIR / "sessions"
 GAMES_DIR = DATA_DIR / "games"

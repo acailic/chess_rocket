@@ -34,6 +34,13 @@ _PIECE_VALUES: dict[chess.PieceType, int] = {
 }
 
 _STATS_HISTORY_LENGTH = 20
+_GAME_CHECKS_LENGTH = 1000
+# In-game questions: only threats worth at least this much, and not before
+# the third move (nothing instructive to ask yet).
+ASK_MIN_SEVERITY = 150
+ASK_FROM_MOVE = 3
+# Recent vs previous window (threats) for the "threats spotted" trend.
+SPOTTED_WINDOW = 20
 
 
 def _sq(square: chess.Square) -> str:
@@ -402,6 +409,44 @@ def grade_answer(
     }
 
 
+def question_kind(board: chess.Board, threat: dict) -> str | None:
+    """Should the player be asked "what does your opponent threaten?" here.
+
+    Returns "threat" (always worth asking), "quiet" (a candidate for an
+    occasional "nothing" question, so that being asked is not a giveaway) or
+    None: check is obvious, pawn-sized or purely positional threats are too
+    ambiguous to grade.
+    """
+    if board.is_check() or board.is_game_over() or board.fullmove_number < ASK_FROM_MOVE:
+        return None
+    if not threat.get("has_threat"):
+        return "quiet"
+    # Quiet engine moves ("h6 gains 1.5 pawns") name no piece in danger: unfair.
+    concrete = any(
+        (piece := board.piece_at(chess.parse_square(name))) is not None
+        and piece.color == board.turn
+        for name in threat.get("target_squares") or []
+    )
+    return "threat" if concrete and threat.get("severity_cp", 0) >= ASK_MIN_SEVERITY else None
+
+
+def explain_sr(board: chess.Board, threat: dict) -> str:
+    """One Serbian sentence naming the opponent's threat."""
+    from scripts.coach_voice import srb_piece
+
+    if not threat.get("has_threat"):
+        return "Nema ozbiljne pretnje."
+    san = (threat.get("threat_moves_san") or ["?"])[0]
+    if threat.get("mate_threat"):
+        return f"Protivnik preti {san} — mat!"
+    for name in threat.get("target_squares") or []:
+        piece = board.piece_at(chess.parse_square(name))
+        if piece is not None and piece.color == board.turn:
+            word = srb_piece(chess.piece_name(piece.piece_type), "nom")
+            return f"Protivnik preti {san}. U opasnosti: {word} na {name}."
+    return f"Protivnik preti {san} i dobija prednost."
+
+
 # ---------------------------------------------------------------------------
 # Stats helpers
 # ---------------------------------------------------------------------------
@@ -499,3 +544,55 @@ def record_result(
         except OSError:
             pass
         raise
+
+
+def record_game_check(
+    store_path: str | Path,
+    has_threat: bool,
+    correct: bool,
+    skipped: bool = False,
+    game_id: str | None = None,
+) -> None:
+    """Log one in-game question. Skips are logged but never graded."""
+    path = Path(store_path)
+    if not skipped:
+        record_result(path, source="game", correct=correct)
+    stats = load_stats(path)
+    checks = stats.get("game_checks")
+    if not isinstance(checks, list):
+        checks = []
+    checks.append({
+        "game_id": game_id,
+        "has_threat": has_threat,
+        "result": "skipped" if skipped else ("correct" if correct else "wrong"),
+    })
+    stats["game_checks"] = checks[-_GAME_CHECKS_LENGTH:]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(stats, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _pct(checks: list[dict]) -> int | None:
+    if not checks:
+        return None
+    return round(100 * sum(c.get("result") == "correct" for c in checks) / len(checks))
+
+
+def spotted_summary(stats: dict, window: int = SPOTTED_WINDOW) -> dict:
+    """Share of real in-game threats the player spotted (quiet questions excluded)."""
+    checks = [c for c in stats.get("game_checks") or [] if isinstance(c, dict)]
+    answered = [c for c in checks if c.get("result") != "skipped"]
+    threats = [c for c in answered if c.get("has_threat")]
+    return {
+        "threats": len(threats),
+        "spotted": sum(c.get("result") == "correct" for c in threats),
+        "pct": _pct(threats),
+        "recent_pct": _pct(threats[-window:]),
+        "previous_pct": _pct(threats[-2 * window : -window]) if len(threats) > window else None,
+        "false_alarms": sum(
+            not c.get("has_threat") and c.get("result") == "wrong" for c in answered
+        ),
+        "skipped": len(checks) - len(answered),
+        "window": window,
+    }

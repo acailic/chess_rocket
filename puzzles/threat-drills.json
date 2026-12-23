@@ -378,16 +378,6 @@
     "motif": "capture"
   },
   {
-    "id": "td_43a931b2b78d",
-    "fen": "rn1qkbnr/p2ppppp/bpp5/8/3PP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 2 4",
-    "has_threat": false,
-    "threat_san": null,
-    "threat_uci": null,
-    "target_squares": [],
-    "source": "game:953bbd54-f545-4dd3-91d5-77ff9b9f1148",
-    "motif": "quiet"
-  },
-  {
     "id": "td_4428193fd05e",
     "fen": "rnbqkbnr/3p1ppp/1p2p3/p2p4/3P4/5N2/PPPQPPPP/R1B1KB1R w KQkq - 0 6",
     "has_threat": false,
@@ -1188,19 +1178,6 @@
     "motif": "back-rank"
   },
   {
-    "id": "td_c006f4aa4cfe",
-    "fen": "r1bqkb1r/p1n2ppp/1p2pn2/1p1p4/3PP3/2N2N2/PPPQ1PPP/R1B1R1K1 w kq - 6 10",
-    "has_threat": true,
-    "threat_san": "dxe4",
-    "threat_uci": "d5e4",
-    "target_squares": [
-      "e4",
-      "f3"
-    ],
-    "source": "game:ee3dc3bb-a3cf-4ab7-9a50-0c3ffc8f0c87",
-    "motif": "capture"
-  },
-  {
     "id": "td_c04bccc9d67e",
     "fen": "rnbqk1nr/ppp2ppp/8/2bPp3/2B5/2P5/PP1P1PPP/RNBQK1NR w KQkq - 0 4",
     "has_threat": true,
@@ -1271,18 +1248,6 @@
     "target_squares": [],
     "source": "opening:C41",
     "motif": "quiet"
-  },
-  {
-    "id": "td_c84abf4d3ef5",
-    "fen": "8/8/8/8/1Q6/5NPP/5PK1/2k5 b - - 0 74",
-    "has_threat": true,
-    "threat_san": "Qc3+",
-    "threat_uci": "b4c3",
-    "target_squares": [
-      "c1"
-    ],
-    "source": "puzzle:from-games",
-    "motif": "mate"
   },
   {
     "id": "td_c8594e657b2d",

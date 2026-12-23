@@ -2081,15 +2081,16 @@
       <button onclick="returnToLive()">Back to live</button>
     </div>
     <div id="threat-check-panel" style="display:none;background:var(--surface2);border:1px solid var(--accent);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;">
-      <div style="font-size:0.9rem;font-weight:600;color:var(--accent);margin-bottom:6px;">&#128270; What does your opponent threaten?</div>
-      <div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:6px;" id="threat-check-prompt">Click a square, then press Check — or press "No threat".</div>
+      <div style="font-size:0.9rem;font-weight:600;color:var(--accent);margin-bottom:6px;">&#128270; Šta ti protivnik preti?</div>
+      <div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:6px;" id="threat-check-prompt">Klikni figuru u opasnosti ili figuru koja napada, pa Proveri. Ako ne preti ništa, klikni Ništa.</div>
       <div style="font-size:0.8rem;color:var(--accent);min-height:1.2em;margin-bottom:4px;" id="threat-check-squares"></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-        <button id="threat-check-btn" disabled style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--accent);color:#fff;">Check</button>
-        <button id="threat-no-threat-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">No threat</button>
-        <button id="threat-check-skip-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text-dim);">Skip</button>
+        <button id="threat-check-btn" disabled style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--accent);color:#fff;">Proveri</button>
+        <button id="threat-no-threat-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text);">Ništa</button>
+        <button id="threat-check-skip-btn" style="padding:4px 10px;border:none;border-radius:4px;cursor:pointer;font-size:0.82rem;background:var(--surface3);color:var(--text-dim);">Preskoči</button>
       </div>
       <div class="puzzle-feedback" id="threat-check-feedback"></div>
+      <div id="threat-check-next" style="display:none;font-size:0.78rem;color:var(--text-dim);margin-top:6px;line-height:1.45;">Sad tvoj potez: <b>1.</b> Imam li šah? <b>2.</b> Mogu li nešto da uzmem? <b>3.</b> Da li mi posle poteza nešto visi?</div>
     </div>
     <div class="panel" style="border-left-color: var(--accent);">
       <h2>Your Move</h2>
@@ -2470,7 +2471,7 @@
       <label class="toggle-switch"><input type="checkbox" data-panel="mistakes" checked><span class="toggle-slider"></span></label>
     </div>
     <div class="settings-row">
-      <span class="settings-label">Threat Check (In-game)<small>Ask "what threatens?" before each move</small></span>
+      <span class="settings-label">Checklista u partiji<small>Pitanje "Šta ti protivnik preti?" kad postoji pretnja</small></span>
       <label class="toggle-switch"><input type="checkbox" id="threat-check-toggle" checked><span class="toggle-slider"></span></label>
     </div>
     <div class="settings-row">
@@ -2504,8 +2505,8 @@
     <div class="blunder-warning-icon">!</div>
     <div class="blunder-warning-text" id="blunder-warning-text">That looks risky.</div>
     <div class="blunder-warning-actions">
-      <button id="blunder-confirm" style="background: var(--red);">Play it</button>
-      <button id="blunder-cancel" style="background: var(--surface2);">Go back</button>
+      <button id="blunder-confirm" style="background: var(--red);">Igraj ipak</button>
+      <button id="blunder-cancel" style="background: var(--surface2);">Vrati potez</button>
     </div>
   </div>
 </div>
@@ -2898,7 +2899,7 @@
       // Inherit current game settings
       var currentElo = 800;
       var currentColor = 'white';
-      if (_GAME_FILE || currentGameId) {
+      if (currentGameId) {
         var engineInfo = document.getElementById('engine-info');
         if (engineInfo) currentElo = parseInt(engineInfo.textContent.replace(/[^0-9]/g, '')) || 800;
         currentColor = playerColor || 'white';
@@ -3433,7 +3434,7 @@
     // Block moves during threat drill or in-game threat check
     if (typeof threatDrillMode !== 'undefined' && threatDrillMode) return 'snapback';
     if (typeof threatCheckPending !== 'undefined' && threatCheckPending) {
-      setMoveStatus('Answer the threat question first (or press Skip)', 'hint');
+      setMoveStatus('Prvo odgovori: šta ti protivnik preti? (ili Preskoči)', 'hint');
       return 'snapback';
     }
     const move = chessGame.move({
@@ -3487,8 +3488,8 @@
         pendingBlunderMove = move.san;
         const warningEl = document.getElementById('blunder-warning');
         const warningText = document.getElementById('blunder-warning-text');
-        warningText.textContent = 'Losing ~' + Math.round(data.cp_loss / 100) + ' pawn(s). Sure?';
-        warningEl.style.display = 'block';
+        warningText.textContent = blunderWarningText(data.cp_loss);
+        warningEl.style.display = 'flex';
         // Undo the move for now
         chessGame.undo();
         board.position(chessGame.fen());
@@ -3627,6 +3628,8 @@
     Animations.init();
     initThreatModule();
     initLinesAndVizModule();
+    // The panels were just (re)created: let modules inject into them again.
+    setTimeout(function () { document.dispatchEvent(new Event('dashboard:panels-ready')); }, 0);
 
     // 3D board toggle (header button is static — wire once)
     var b3btn = document.getElementById('board3d-toggle');
@@ -3919,7 +3922,7 @@
     });
     if (blunderCancel) blunderCancel.addEventListener('click', function() {
       document.getElementById('blunder-warning').style.display = 'none';
-      chessGame.undo();
+      // The move was already undone when the warning opened.
       board.position(chessGame.fen());
       pendingBlunderMove = null;
     });
@@ -3985,6 +3988,10 @@
     const input = document.getElementById('move-input');
     const san = input.value.trim();
     if (!san) return;
+    if (threatCheckPending) {
+      setMoveStatus('Prvo odgovori: šta ti protivnik preti? (ili Preskoči)', 'hint');
+      return;
+    }
     // Validate with chess.js
     const move = chessGame.move(san);
     if (move === null) {
@@ -4032,8 +4039,8 @@
         pendingBlunderMove = move.san;
         const warningEl = document.getElementById('blunder-warning');
         const warningText = document.getElementById('blunder-warning-text');
-        warningText.textContent = 'This move loses ' + data.cp_loss + ' centipawns. Are you sure?';
-        warningEl.style.display = 'block';
+        warningText.textContent = blunderWarningText(data.cp_loss);
+        warningEl.style.display = 'flex';
         // Undo the move for now
         chessGame.undo();
         board.position(chessGame.fen());
@@ -5094,15 +5101,43 @@
   // --- In-game threat check ---
 
   var igThreatSquares = [];
+  var igHasThreat = false;     // ground truth for the open question
+  var igThreatKey = null;      // opponent's threatening move (uci)
+  var igSpottedKey = null;     // last threat the player already spotted
+  var igGameId = null;
+  var igHideTimer = null;
+
+  // Close the question and let the player move again.
+  function releaseThreatCheck() {
+    threatCheckPending = false;
+    if (igHideTimer) { clearTimeout(igHideTimer); igHideTimer = null; }
+    hideDrillClickOverlay();
+    clearDrillHighlights();
+    var panel = document.getElementById('threat-check-panel');
+    if (panel) panel.style.display = 'none';
+    showPendingCoachReveals();
+  }
+
+  function recordInGameCheck(correct, skipped, hasThreat) {
+    fetch('/api/threats/result', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: 'game', correct: correct, skipped: skipped, has_threat: hasThreat, game_id: igGameId }),
+    }).then(function () {
+      var lv = window.DashboardModules && window.DashboardModules.LearningViz;
+      if (lv && lv.refreshBlunders) lv.refreshBlunders();
+    }).catch(function () {});
+  }
 
   function isThreatCheckActive() {
     return threatCheckEnabled && typeof gameActive !== 'undefined' && gameActive &&
       !puzzleMode && !trainerMode && !learningMode && !threatDrillMode && !activeTrainer;
   }
 
-  async function triggerInGameThreatCheckIfNeeded(fen) {
+  async function triggerInGameThreatCheckIfNeeded(fen, gameId) {
     if (!isThreatCheckActive()) return;
     if (lastThreatCheckFen === fen) return;
+    lastThreatCheckFen = fen;
+    igGameId = gameId || null;
     // Block moves while the threat analysis is in flight, so the player
     // cannot move before the prompt appears.
     threatCheckPending = true;
@@ -5113,14 +5148,16 @@
         body: JSON.stringify({ fen: fen }),
       });
       var threat = await resp.json();
-      var shouldAsk = threat.has_threat || Math.random() < 0.25;
-      if (shouldAsk) {
-        triggerInGameThreatCheck(fen);
-      } else {
-        lastThreatCheckFen = fen;  // mark seen without asking
-        threatCheckPending = false;
-      }
-    } catch (e) { threatCheckPending = false; /* non-fatal */ }
+      if (lastThreatCheckFen !== fen || !threatCheckPending) return; // position changed meanwhile
+      var key = (threat.threat_moves_uci || [])[0] || null;
+      // Do not nag: a threat already spotted is not asked again next move.
+      var shouldAsk = (threat.ask === 'threat' && key !== igSpottedKey) ||
+        (threat.ask === 'quiet' && Math.random() < 0.25);
+      igHasThreat = !!threat.has_threat;
+      igThreatKey = key;
+      if (shouldAsk) triggerInGameThreatCheck(fen);
+      else releaseThreatCheck();
+    } catch (e) { if (lastThreatCheckFen === fen) releaseThreatCheck(); /* non-fatal */ }
   }
 
   function triggerInGameThreatCheck(fen) {
@@ -5139,8 +5176,18 @@
     if (squaresEl) squaresEl.textContent = '';
     if (checkBtn) checkBtn.disabled = true;
     if (ntBtn) ntBtn.disabled = false;
+    var skipBtn = document.getElementById('threat-check-skip-btn');
+    if (skipBtn) skipBtn.disabled = false;
+    var nextEl = document.getElementById('threat-check-next');
+    if (nextEl) nextEl.style.display = 'none';
+    if (igHideTimer) { clearTimeout(igHideTimer); igHideTimer = null; }
+    // The radar would give the answer away.
+    var radar = document.getElementById('threat-radar');
+    if (radar) radar.style.display = 'none';
 
+    clearArrows();
     showDrillClickOverlay();
+    if (panel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function handleInGameSquareClick(sq) {
@@ -5148,10 +5195,11 @@
     if (igThreatSquares.includes(sq)) {
       igThreatSquares = igThreatSquares.filter(function (s) { return s !== sq; });
     } else {
+      if (igThreatSquares.length >= 2) igThreatSquares.shift(); // no clicking the whole board
       igThreatSquares.push(sq);
     }
     var squaresEl = document.getElementById('threat-check-squares');
-    if (squaresEl) squaresEl.textContent = igThreatSquares.length ? 'Selected: ' + igThreatSquares.join(', ') : '';
+    if (squaresEl) squaresEl.textContent = igThreatSquares.length ? 'Izabrano: ' + igThreatSquares.join(', ') : '';
     highlightDrillSquares(igThreatSquares);
     var checkBtn = document.getElementById('threat-check-btn');
     if (checkBtn) checkBtn.disabled = igThreatSquares.length === 0;
@@ -5171,7 +5219,7 @@
     if (checkBtn) checkBtn.disabled = true;
     if (ntBtn) ntBtn.disabled = true;
     if (skipBtn) skipBtn.disabled = true;
-    if (feedback) feedback.innerHTML = '<span style="opacity:0.6;">Checking...</span>';
+    if (feedback) feedback.innerHTML = '<span style="opacity:0.6;">Proveravam...</span>';
 
     try {
       var resp = await fetch('/api/threats/check', {
@@ -5192,43 +5240,29 @@
       }
 
       if (feedback) {
-        feedback.innerHTML = (correct ? '&#10004; ' : '&#10008; ') + esc(data.explanation || (correct ? 'Correct!' : 'Incorrect.'));
+        var verdict = correct ? '&#10004; Tačno! ' : (threat.has_threat ? '&#10008; Propuštena pretnja. ' : '&#10008; Lažna uzbuna. ');
+        feedback.innerHTML = verdict + esc(data.explanation_sr || '');
         feedback.className = 'puzzle-feedback ' + (correct ? 'correct' : 'incorrect');
       }
+      var nextEl = document.getElementById('threat-check-next');
+      if (nextEl) nextEl.style.display = 'block';
+      igSpottedKey = (correct && threat.has_threat) ? igThreatKey : null;
+      recordInGameCheck(!!correct, false, !!threat.has_threat);
+      showPendingCoachReveals();
 
-      fetch('/api/threats/result', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: 'game', correct: correct, fen: checkFen }),
-      }).catch(function () {});
-
-      // Unblock moves after 2.5s
-      setTimeout(function () {
-        var panel = document.getElementById('threat-check-panel');
-        if (panel) panel.style.display = 'none';
-        clearDrillHighlights();
-        clearArrows();
-        if (ntBtn) ntBtn.disabled = false;
-        if (skipBtn) skipBtn.disabled = false;
-        showPendingCoachReveals();
-      }, 2500);
+      // Moves are already allowed; a missed threat stays on screen longer.
+      igHideTimer = setTimeout(function () { releaseThreatCheck(); clearArrows(); }, correct ? 4000 : 9000);
     } catch (e) {
-      if (feedback) feedback.textContent = 'Error — moves unblocked.';
-      setTimeout(function () {
-        var panel = document.getElementById('threat-check-panel');
-        if (panel) panel.style.display = 'none';
-        if (ntBtn) ntBtn.disabled = false;
-        if (skipBtn) skipBtn.disabled = false;
-      }, 800);
+      if (feedback) feedback.textContent = 'Greška pri proveri — nastavi partiju.';
+      igHideTimer = setTimeout(releaseThreatCheck, 1500);
     }
   }
 
   function skipInGameThreatCheck() {
-    threatCheckPending = false;
-    hideDrillClickOverlay();
-    clearDrillHighlights();
     var panel = document.getElementById('threat-check-panel');
-    if (panel) panel.style.display = 'none';
-    showPendingCoachReveals();
+    var open = threatCheckPending && panel && panel.style.display !== 'none';
+    if (open) recordInGameCheck(false, true, igHasThreat);
+    releaseThreatCheck();
   }
 
   // ================================================================
@@ -6302,12 +6336,22 @@
 
   // === PRE-MOVE BLUNDER WARNING ===
 
+  function blunderWarningText(cpLoss) {
+    var loss = cpLoss >= 2000 ? 'Ovaj potez dozvoljava mat.' : 'Ovaj potez gubi oko ' + Math.round(cpLoss / 100) + ' pešaka.';
+    return loss + ' Pogledaj šta ti visi. Ipak odigraj?';
+  }
+
+  // Called with the move already played on chessGame; the server needs the
+  // position before it.
   async function checkMoveSafety(san) {
+    var played = chessGame.undo();
+    var fenBefore = chessGame.fen();
+    if (played) chessGame.move(played);
     try {
       const resp = await fetch('/api/evaluate-move', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fen: chessGame.fen(), move: san })
+        body: JSON.stringify({ fen: fenBefore, move: san })
       });
       const data = await resp.json();
       return data;
@@ -6713,7 +6757,7 @@
     // Only show on player's turn (after engine moved)
     var fenParts = (state.fen || '').split(' ');
     var turn = fenParts[1];
-    if (turn !== playerColor[0] || state.is_game_over) {
+    if (turn !== playerColor[0] || state.is_game_over || threatCheckPending) {
       radar.style.display = 'none';
       return;
     }
@@ -8063,6 +8107,8 @@
       if (!gameActive) {
         initBoard(state.player_color || 'white');
       }
+      // Never leave the board blocked after switching to a drill.
+      if (threatCheckPending && !isThreatCheckActive()) releaseThreatCheck();
 
       if (state.fen !== lastFen && !puzzleMode && !trainerMode && !learningMode && !threatDrillMode && !activeTrainer) {
         board.position(state.fen, true);
@@ -8071,10 +8117,12 @@
         // Detect engine-just-moved → trigger in-game threat check
         var _prevFen = lastFen;
         lastFen = state.fen;
-        var _prevTurn = _prevFen ? _prevFen.split(' ')[1] : null;
         var _curTurn = state.fen.split(' ')[1];
-        if (_curTurn === playerColor[0] && _prevTurn && _prevTurn !== playerColor[0] && !state.game_over) {
-          triggerInGameThreatCheckIfNeeded(state.fen);
+        if (threatCheckPending || igHideTimer) releaseThreatCheck();
+        // The server replies with the engine's move already made, so both the
+        // previous and the current position have the player to move.
+        if (_curTurn === playerColor[0] && _prevFen && !state.is_game_over && (state.move_list || []).length) {
+          triggerInGameThreatCheckIfNeeded(state.fen, state.game_id);
         }
         // Apply visual highlights (last move, check) after position update
         applyHighlights(state);
@@ -8089,6 +8137,8 @@
              lastAnnot.classification === 'blunder' ||
              lastAnnot.classification === 'inaccuracy')) {
           setTimeout(function() {
+            var askPanel = document.getElementById('threat-check-panel');
+            if (askPanel && askPanel.style.display !== 'none') return; // do not distract from the question
             drawArrow(lastAnnot.best_arrow.from, lastAnnot.best_arrow.to, '#4caf50');
           }, 300);
         }
@@ -8902,7 +8952,9 @@
   function updateMistakeHeatmap() { var el = document.getElementById('lv-mistake-heatmap'); if (el) renderMistakeHeatmap(el); }
 
   function renderSparkline(container) {
-    var history = lsGet(LS_GAME_HISTORY, []); var last10 = history.slice(-10); var w = 100, h = 30, pad = 4;
+    // Entries come from the review module ({acc}) or recordGameResult ({accuracy}).
+    var history = lsGet(LS_GAME_HISTORY, []).map(function(g) { return typeof g === 'number' ? g : (g && (g.acc != null ? g.acc : g.accuracy)); }).filter(function(v) { return typeof v === 'number' && isFinite(v); });
+    var last10 = history.slice(-10); var w = 100, h = 30, pad = 4;
     var parts = [];
     if (last10.length < 2) {
       container.innerHTML = '<div style="text-align:center;margin:4px 0;"><div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:2px;">Accuracy Trend</div>' + svgWrap('<text x="' + (w/2) + '" y="' + (h/2+4) + '" fill="var(--text-dim)" font-size="10" text-anchor="middle">Play 2+ games</text>', w, h) + '</div>'; return;
@@ -8968,7 +9020,26 @@
       '<svg id="bt-svg" width="100%" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;max-width:' + W + 'px;margin:0 auto;">' + parts.join('') + '</svg>' + legend +
       '<div id="bt-summary" style="font-size:0.72rem;color:' + tr.color + ';margin-top:4px;">' + tr.text(s) + '</div></div>';
   }
+  function renderSpottedThreats(el, s) {
+    var head = '<div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:4px;">Uočene pretnje u partiji</div>';
+    if (!s || !s.threats) {
+      el.innerHTML = '<div style="text-align:center;margin:10px 0 6px;">' + head + '<div style="font-size:0.75rem;color:var(--text-dim);font-style:italic;">Igraj partiju i odgovaraj na pitanje "Šta ti protivnik preti?"</div></div>';
+      return;
+    }
+    var color = s.pct >= 80 ? 'var(--green)' : (s.pct >= 50 ? 'var(--yellow)' : 'var(--red)');
+    var trend = s.previous_pct === null ? 'Trend posle ' + (s.window + 1) + ' pretnji.' :
+      'Poslednjih ' + s.window + ': ' + s.recent_pct + '% (pre toga ' + s.previous_pct + '%)';
+    el.innerHTML = '<div style="text-align:center;margin:10px 0 6px;">' + head +
+      '<div style="font-size:1.1rem;font-weight:700;color:' + color + ';">' + s.pct + '% <span style="font-size:0.75rem;font-weight:400;color:var(--text-dim);">(' + s.spotted + ' od ' + s.threats + ')</span></div>' +
+      '<div style="height:6px;max-width:260px;margin:4px auto;background:var(--surface3);border-radius:3px;overflow:hidden;"><div style="height:100%;width:' + s.pct + '%;background:' + color + ';"></div></div>' +
+      '<div style="font-size:0.7rem;color:var(--text-dim);">' + trend + ' Lažne uzbune: ' + s.false_alarms + ', preskočeno: ' + s.skipped + '</div></div>';
+  }
+  function updateSpottedThreats() {
+    var el = document.getElementById('lv-spotted-threats'); if (!el) return;
+    fetch('/api/threats/stats').then(function(r) { return r.json(); }).then(function(d) { renderSpottedThreats(el, d.game_summary); }).catch(function() {});
+  }
   function updateBlunderTrend() {
+    updateSpottedThreats();
     var el = document.getElementById('lv-blunder-trend'); if (!el) return;
     fetch('/api/blunders?limit=30').then(function(r) { return r.json(); }).then(function(data) { renderBlunderTrend(el, data); })
       .catch(function() { el.innerHTML = '<div style="font-size:0.75rem;color:var(--text-dim);font-style:italic;">Grafik blundera nije dostupan.</div>'; });
@@ -9064,7 +9135,8 @@
   function injectLearningProgressWidgets() {
     var panel = document.querySelector('.panel[data-panel-id="learning"]'); if (!panel) return;
     var blunderBody = createCollapsibleSection(panel, 'lv-blunder-section', 'Blunderi po partiji');
-    var blunderContainer = document.createElement('div'); blunderContainer.id = 'lv-blunder-trend'; blunderBody.appendChild(blunderContainer); updateBlunderTrend();
+    var blunderContainer = document.createElement('div'); blunderContainer.id = 'lv-blunder-trend'; blunderBody.appendChild(blunderContainer);
+    var spottedContainer = document.createElement('div'); spottedContainer.id = 'lv-spotted-threats'; blunderBody.appendChild(spottedContainer); updateBlunderTrend();
     var radarBody = createCollapsibleSection(panel, 'lv-radar-section', 'Tactical Radar');
     var radarContainer = document.createElement('div'); radarContainer.id = 'lv-radar-chart'; radarBody.appendChild(radarContainer); renderRadarChart(radarContainer);
     var heatmapBody = createCollapsibleSection(panel, 'lv-heatmap-section', 'Mistake Heatmap');
@@ -9118,7 +9190,7 @@
     init: function() { injectLearningProgressWidgets(); injectLearnPanelProgressMap(); injectOpeningStatsCards(); startObserving(); },
     destroy: function() {
       stopObserving();
-      ['lv-blunder-trend','lv-radar-chart','lv-mistake-heatmap','lv-sparkline','lv-srs-dashboard','lv-opening-stats','lv-curriculum-map'].forEach(function(id) { var el = document.getElementById(id); if (el && el.parentNode) el.parentNode.removeChild(el); });
+      ['lv-blunder-trend','lv-spotted-threats','lv-radar-chart','lv-mistake-heatmap','lv-sparkline','lv-srs-dashboard','lv-opening-stats','lv-curriculum-map'].forEach(function(id) { var el = document.getElementById(id); if (el && el.parentNode) el.parentNode.removeChild(el); });
       document.querySelectorAll('.lv-section-title').forEach(function(el) { if (el.parentNode) el.parentNode.removeChild(el); });
       var progressTab = document.querySelector('.learn-tab[data-ref="progress"]'); if (progressTab) progressTab.parentNode.removeChild(progressTab);
     },
@@ -9581,7 +9653,10 @@
     'ProgressTracking'
   ];
 
+  var started = false;
+
   function initModules() {
+    started = true;
     MODULES.forEach(function (name) {
       try {
         if (window.DashboardModules && window.DashboardModules[name] && typeof window.DashboardModules[name].init === 'function') {
@@ -9613,6 +9688,13 @@
   } else {
     initModules();
   }
+
+  // Panels are rebuilt when the first game loads and on every new game.
+  document.addEventListener('dashboard:panels-ready', function () {
+    if (!started) return;
+    destroyModules();
+    initModules();
+  });
 
   // Cleanup on page unload
   window.addEventListener('beforeunload', destroyModules);

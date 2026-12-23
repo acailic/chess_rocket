@@ -34,7 +34,7 @@ def _get_coach_modules():
 
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_DATA_DIR = _PROJECT_ROOT / "data"
+_DATA_DIR = Path(os.environ.get("CHESS_ROCKET_DATA_DIR") or _PROJECT_ROOT / "data")
 _PUZZLES_DIR = _PROJECT_ROOT / "puzzles"
 _REPERTOIRE_FILE = _PROJECT_ROOT / "lessons" / "repertoire.json"
 _DASHBOARD_HTML = Path(__file__).resolve().parent / "dashboard.html"
@@ -985,6 +985,17 @@ def _create_initial_game_state(target_elo: int, player_color: str) -> dict:
     }
 
 
+def _sync_progress() -> None:
+    """Record finished games in progress.json (best effort)."""
+    from scripts.progress import sync_progress
+
+    try:
+        with _game_lock:
+            sync_progress(_DATA_DIR)
+    except (OSError, TypeError, ValueError) as exc:
+        print(f"[progress] could not record game: {exc}")
+
+
 def _sync_active_game() -> None:
     """Sync the active game from games directory to current_game.json."""
     active_game_id = _get_active_game_id()
@@ -1686,10 +1697,11 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             self._json_response({"error": "invalid fen"}, 400)
             return
-        from scripts.threats import find_threats
+        from scripts.threats import find_threats, question_kind
 
         engine = self._threats_engine()
-        self._json_response(find_threats(board, engine=engine))
+        threat = find_threats(board, engine=engine)
+        self._json_response({**threat, "ask": question_kind(board, threat)})
 
     def _handle_threats_check(self) -> None:
         """POST /api/threats/check {fen, squares, no_threat, drill_id?} → grade_answer + threat.
@@ -1710,7 +1722,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             self._json_response({"error": "invalid fen"}, 400)
             return
-        from scripts.threats import find_threats, grade_answer
+        from scripts.threats import explain_sr, find_threats, grade_answer
 
         squares = data.get("squares") or []
         no_threat = bool(data.get("no_threat", False))
@@ -1729,7 +1741,9 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         engine = self._threats_engine()
         threat = find_threats(board, engine=engine)
         grading = grade_answer(threat, squares, no_threat)
-        self._json_response({**grading, "threat": threat})
+        self._json_response(
+            {**grading, "threat": threat, "explanation_sr": explain_sr(board, threat)}
+        )
 
     def _handle_threats_result(self) -> None:
         """POST /api/threats/result {source, correct, drill_id?, fen?} → stats.
@@ -1742,7 +1756,13 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         data = self._read_json_body()
         if data is None:
             return
-        from scripts.threats import find_threats, load_stats, record_result
+        from scripts.threats import (
+            find_threats,
+            load_stats,
+            record_game_check,
+            record_result,
+            spotted_summary,
+        )
 
         source = data.get("source", "drill")
         correct = bool(data.get("correct", False))
@@ -1750,6 +1770,18 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         fen = (data.get("fen") or "").strip()
 
         stats_path = self._threats_stats_path()
+        if source == "game" and "has_threat" in data:
+            with _game_lock:
+                record_game_check(
+                    stats_path,
+                    has_threat=bool(data["has_threat"]),
+                    correct=correct,
+                    skipped=bool(data.get("skipped", False)),
+                    game_id=data.get("game_id"),
+                )
+            stats = load_stats(stats_path)
+            self._json_response({**stats, "game_summary": spotted_summary(stats)})
+            return
         record_result(stats_path, source=source, correct=correct, drill_id=drill_id)
 
         if source == "drill" and not correct:
@@ -1790,9 +1822,10 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
 
     def _handle_threats_stats(self) -> None:
         """GET /api/threats/stats → stats."""
-        from scripts.threats import load_stats
+        from scripts.threats import load_stats, spotted_summary
 
-        self._json_response(load_stats(self._threats_stats_path()))
+        stats = load_stats(self._threats_stats_path())
+        self._json_response({**stats, "game_summary": spotted_summary(stats)})
 
     def _handle_threats_drill(self) -> None:
         """GET /api/threats/drill?exclude=id1,id2 → random drill (no solutions)."""
@@ -1932,6 +1965,9 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 )
             except OSError:
                 pass
+
+        if new_state.get("is_game_over"):
+            _sync_progress()
 
         # Return the updated state along with ok flag
         self._json_response({"ok": True, "move": move_san, "state": new_state})
@@ -2392,7 +2428,10 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self._json_response(guidance)
 
     def _handle_delete_game(self, game_id: str) -> None:
-        """Delete a game from the games directory."""
+        """Close a game: finished games are archived, unfinished ones deleted.
+
+        The blunder chart, mistake trainer and progress need finished games.
+        """
         with _game_lock:
             game_file = _get_game_file(game_id)
             if not game_file.exists():
@@ -2400,8 +2439,16 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 return
 
             try:
-                # Delete the game file
-                game_file.unlink()
+                try:
+                    finished = bool(json.loads(game_file.read_text()).get("is_game_over"))
+                except (json.JSONDecodeError, AttributeError):
+                    finished = False
+                if finished:
+                    archive = _GAMES_DIR / "closed"
+                    archive.mkdir(exist_ok=True)
+                    os.replace(game_file, archive / game_file.name)
+                else:
+                    game_file.unlink()
 
                 # If this was the active game, clear the active game ID
                 active_game_id = _get_active_game_id()
@@ -2427,7 +2474,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             try:
                 cg_state = json.loads(_GAME_FILE.read_text())
                 cg_id = cg_state.get("game_id")
-                if cg_id:
+                if cg_id and not (_GAMES_DIR / "closed" / f"{cg_id}.json").exists():
                     if not _get_game_file(cg_id).exists():
                         cg_state.setdefault("game_number", 1)
                         _atomic_write_json(_get_game_file(cg_id), cg_state)
@@ -2784,7 +2831,9 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         player_moves_total = 0
 
         if _GAMES_DIR.exists():
-            for game_file in sorted(_GAMES_DIR.glob("*.json")):
+            for game_file in sorted(
+                [*_GAMES_DIR.glob("*.json"), *_GAMES_DIR.glob("closed/*.json")]
+            ):
                 try:
                     state = json.loads(game_file.read_text())
                 except (json.JSONDecodeError, OSError):
@@ -2948,6 +2997,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8088, help="Port (default: 8088)")
     args = parser.parse_args()
 
+    _sync_progress()
     server = ThreadedHTTPServer(("127.0.0.1", args.port), DashboardHandler)
     print(f"Chess Rocket Dashboard: http://localhost:{args.port}")
     print(f"  SSE stream: http://localhost:{args.port}/api/game/stream")

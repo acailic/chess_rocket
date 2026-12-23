@@ -19,7 +19,7 @@ Every item is verified with Stockfish when available:
   * quiet items: the opponent's best null-move gain is < 80cp.
 
 Usage:
-    uv run python scripts/generate_threat_drills.py [--depth 14] [--seed 7]
+    uv run python scripts/generate_threat_drills.py [--depth 18] [--seed 7]
 """
 
 from __future__ import annotations
@@ -59,6 +59,7 @@ PUZZLE_SOURCES = {
 
 THREAT_MIN_SWING = 150
 QUIET_MAX_GAIN = 80
+LOST_CP = -900
 MATE_SCORE = 10000
 PIECE_VALUES = {
     chess.PAWN: 1,
@@ -241,6 +242,8 @@ def verify_threat(
     if not ev.available:
         return True, False
     base, _ = ev.score(board, player)
+    if base <= LOST_CP:
+        return False, False  # already lost: the threat changes nothing
     after_cp, mate = ev.score(after, player)
     if mate:
         return True, True
@@ -462,7 +465,7 @@ def balanced_pick(items: list[dict], n: int, rng: random.Random) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate threat-drills.json")
-    parser.add_argument("--depth", type=int, default=14)
+    parser.add_argument("--depth", type=int, default=18)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()

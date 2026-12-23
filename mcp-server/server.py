@@ -43,7 +43,7 @@ mcp = FastMCP("chess-speedrun")
 # In-memory game store: game_id -> {engine, board, metadata}
 _games: dict[str, dict] = {}
 
-_DATA_DIR = _PROJECT_ROOT / "data"
+_DATA_DIR = Path(os.environ.get("CHESS_ROCKET_DATA_DIR") or _PROJECT_ROOT / "data")
 
 # Opening recognition (graceful degradation if DB not built)
 _openings_db = OpeningsDB()
@@ -399,7 +399,6 @@ def new_game(
         GameState dict with initial board position.
     """
     game_id = str(uuid.uuid4())
-    engine = ChessEngine()
 
     fen = starting_fen or chess.STARTING_FEN
     try:
@@ -409,6 +408,8 @@ def new_game(
     except ValueError as exc:
         return {"error": f"Invalid FEN: {exc}"}
 
+    # Started only for a valid position: a leaked engine keeps the process alive.
+    engine = ChessEngine()
     engine.set_difficulty(target_elo)
 
     game = {
@@ -872,7 +873,7 @@ def srs_add_card(
     engine: ChessEngine = game["engine"]
     evaluation = engine.evaluate_move(board, chess_move)
 
-    srs = SRSManager()
+    srs = SRSManager(str(_DATA_DIR / "srs_cards.json"))
     card = srs.add_card(
         fen=board.fen(),
         player_move=evaluation.move_san,
@@ -954,9 +955,15 @@ def save_session(
         progress["current_elo"] = estimated_elo
         progress["estimated_elo"] = estimated_elo
     progress["sessions_completed"] += 1
-    progress["total_games"] += 1
     progress["streak"] += 1
-    if accuracy_pct is not None:
+    # The dashboard may have counted this finished game already.
+    recorded = progress.get("recorded_games")
+    already_counted = isinstance(recorded, list) and game_id in recorded
+    if not already_counted:
+        progress["total_games"] += 1
+        if isinstance(recorded, list):
+            recorded.append(game_id)
+    if accuracy_pct is not None and not already_counted:
         progress["accuracy_history"].append(accuracy_pct)
     now_iso = datetime.now(timezone.utc).isoformat()
     progress["last_session"] = now_iso
@@ -1063,7 +1070,7 @@ def create_srs_cards_from_game(game_id: str, cp_threshold: int = 80) -> dict:
     player_is_white = player_color == "white"
 
     replay_board = chess.Board(game["starting_fen"])
-    srs = SRSManager()
+    srs = SRSManager(str(_DATA_DIR / "srs_cards.json"))
 
     mistakes = []
     card_ids = []
@@ -1271,7 +1278,7 @@ def srs_to_puzzles(min_cp_loss: int = 100) -> dict:
     Returns:
         Dict with puzzles list, total_cards, exported_count, skipped_count.
     """
-    srs = SRSManager()
+    srs = SRSManager(str(_DATA_DIR / "srs_cards.json"))
     return srs.export_as_puzzles(min_cp_loss=min_cp_loss)
 
 

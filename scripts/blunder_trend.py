@@ -99,7 +99,7 @@ def blunder_trend(games_dir: Path, limit: int = 30, min_moves: int = MIN_PLAYER_
     """
     games: list[dict] = []
     if games_dir.exists():
-        for path in games_dir.glob("*.json"):
+        for path in [*games_dir.glob("*.json"), *games_dir.glob("closed/*.json")]:
             entry = _game_entry(path, min_moves)
             if entry is not None:
                 games.append(entry)

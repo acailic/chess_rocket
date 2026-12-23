@@ -176,7 +176,11 @@ def _skill(skill: str, status: str, seen: int, correct: int) -> dict:
 
 def test_weekly_review_partitions_skills(tmp_path):
     store = LearningStore(data_dir=tmp_path / "learning")
-    store.update_skill("fork", 6, 6, [f"f{i}" for i in range(6)])
+    # "retained" needs a passed delayed check, not just a good first score.
+    store.record_skill_evidence(
+        "fork",
+        {f"f{i}": {"independent": True, "delayed_passed": i == 0} for i in range(6)},
+    )
     store.update_skill("pin", 5, 2, [f"p{i}" for i in range(5)])
     store.update_skill("mate-in-1", 2, 1, ["m1", "m2"])
     (tmp_path / "srs_cards.json").write_text(

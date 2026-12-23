@@ -111,10 +111,10 @@ def test_mate_in_one_requires_immediate_mate_despite_good_engine_score():
 
 def test_unlisted_mate_is_accepted_without_engine():
     task = {
-        "fen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
-        "acceptable_moves_uci": ["g6g7"],
+        "fen": "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1",
+        "acceptable_moves_uci": ["f7g7"],
     }
-    assert tf.check_move(task, "g6h6")["status"] == "correct"
+    assert tf.check_move(task, "f7f8")["status"] == "correct"
 
 
 # ---------------------------------------------------------------------------

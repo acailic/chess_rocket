@@ -13,8 +13,11 @@ Fixtures:
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
+import shutil
+import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -24,7 +27,22 @@ import pytest
 from scripts.models import MoveEvaluation
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
-_DATA_DIR = _PROJECT_ROOT / "data"
+
+
+def _make_test_data_dir() -> Path:
+    """Temp data dir, so tests never touch the player's real games/progress."""
+    tmp = Path(tempfile.mkdtemp(prefix="chess-rocket-tests-"))
+    atexit.register(shutil.rmtree, tmp, ignore_errors=True)
+    for name in ("openings.db", "openings_trie.json"):
+        source = _PROJECT_ROOT / "data" / name
+        if source.exists():
+            shutil.copy2(source, tmp / name)
+    return tmp
+
+
+# Must be set before any test module imports the servers.
+_DATA_DIR = _make_test_data_dir()
+os.environ["CHESS_ROCKET_DATA_DIR"] = str(_DATA_DIR)
 
 
 # ---------------------------------------------------------------------------
