@@ -438,7 +438,9 @@ def explain_sr(board: chess.Board, threat: dict) -> str:
         return "Nema ozbiljne pretnje."
     san = (threat.get("threat_moves_san") or ["?"])[0]
     if threat.get("mate_threat"):
-        return f"Protivnik preti {san} — mat!"
+        if san.endswith("#"):
+            return f"Protivnik preti {san} — mat!"
+        return f"Protivnik preti {san}: jak šah koji vodi ka matu ili gubitku figure."
     for name in threat.get("target_squares") or []:
         piece = board.piece_at(chess.parse_square(name))
         if piece is not None and piece.color == board.turn:

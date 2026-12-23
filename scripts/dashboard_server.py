@@ -1324,6 +1324,8 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             from scripts.viz_trainer import load_stats as _viz_load_stats
 
             self._json_response(_viz_load_stats(self._viz_stats_path()))
+        elif path == "/api/training/today":
+            self._handle_training_today(start=False)
         elif path == "/api/blunders":
             from scripts.blunder_trend import blunder_trend
 
@@ -1376,6 +1378,11 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._handle_threats_result()
         elif self.path == "/api/lines/result":
             self._handle_lines_result()
+        elif self.path == "/api/training/start":
+            self._read_empty_body()
+            self._handle_training_today(start=True)
+        elif self.path == "/api/training/result":
+            self._handle_training_result()
         elif self.path == "/api/viz/check":
             self._handle_viz_check()
         else:
@@ -1553,6 +1560,41 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self._json_response({"line_id": line_id, **entry})
 
     # ── Visualization trainer ───────────────────────────────────────────
+
+    def _training_path(self) -> Path:
+        return _DATA_DIR / "learning" / "daily_training.json"
+
+    def _handle_training_today(self, start: bool) -> None:
+        """GET /api/training/today (preview) and POST /api/training/start."""
+        from scripts.daily_training import today_view
+        from scripts.lines_trainer import lines_overview, load_progress
+
+        lines = self._load_repertoire_or_error()
+        if lines is None:
+            return
+        counts = lines_overview(lines, load_progress(self._lines_progress_path()))["counts"]
+        cards = self._mistakes_data()["cards"]
+        self._json_response(
+            today_view(self._training_path(), cards, counts["due"] + counts["new"], start=start)
+        )
+
+    def _handle_training_result(self) -> None:
+        """POST /api/training/result {step, key, correct} or {step, skip: true}."""
+        from scripts.daily_training import record
+
+        data = self._read_json_body()
+        if data is None:
+            return
+        try:
+            view = record(
+                self._training_path(), str(data.get("step", "")),
+                key=str(data.get("key") or ""), correct=data.get("correct") is True,
+                skip=data.get("skip") is True, cards=self._mistakes_data()["cards"],
+            )
+        except ValueError as exc:
+            self._json_response({"error": str(exc)}, 400)
+            return
+        self._json_response(view)
 
     def _viz_stats_path(self) -> Path:
         return _DATA_DIR / "learning" / "viz_stats.json"
@@ -1734,7 +1776,10 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             if drill_item is not None:
                 threat = self._drill_to_threat(drill_item)
                 grading = grade_answer(threat, squares, no_threat)
-                self._json_response({**grading, "threat": threat})
+                self._json_response({
+                    **grading, "threat": threat,
+                    "explanation_sr": explain_sr(chess.Board(drill_item["fen"]), threat),
+                })
                 return
 
         board = chess.Board(fen)
@@ -1828,7 +1873,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self._json_response({**stats, "game_summary": spotted_summary(stats)})
 
     def _handle_threats_drill(self) -> None:
-        """GET /api/threats/drill?exclude=id1,id2 → random drill (no solutions)."""
+        """GET /api/threats/drill?exclude=id1,id2&level=1 → random drill (no solutions)."""
         drills_path = _PUZZLES_DIR / "threat-drills.json"
         if not drills_path.exists():
             self._json_response({"error": "no drills"}, 404)
@@ -1842,22 +1887,15 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             self._json_response({"error": "no drills"}, 404)
             return
 
-        query = self.path.split("?", 1)[1] if "?" in self.path else ""
-        exclude_param = ""
-        for pair in query.split("&"):
-            if pair.startswith("exclude="):
-                exclude_param = pair[len("exclude="):]
-                break
-        exclude = set(exclude_param.split(",")) if exclude_param else set()
+        from scripts.daily_training import pick_threat_drill
 
-        candidates = [d for d in drills if isinstance(d, dict) and d.get("id") not in exclude]
-        if not candidates:
-            candidates = [d for d in drills if isinstance(d, dict)]
-        if not candidates:
+        params = self._query_params()
+        exclude = set(params.get("exclude", "").split(",")) - {""}
+        level = {"1": 1, "2": 2}.get(params.get("level", ""))
+        chosen = pick_threat_drill([d for d in drills if isinstance(d, dict)], level, exclude)
+        if chosen is None:
             self._json_response({"error": "no drills"}, 404)
             return
-
-        chosen = random.choice(candidates)
         # Only id + fen: has_threat, motif ("quiet") and source ("opening:*")
         # would all give the answer away.
         safe = {"id": chosen.get("id"), "fen": chosen.get("fen")}
@@ -2823,6 +2861,10 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         except ValueError:
             limit = 30
 
+        self._json_response(self._mistakes_data(game_filter, limit))
+
+    def _mistakes_data(self, game_filter: str = "", limit: int = 100) -> dict:
+        """Mistake cards (worst first) and stats from all saved games."""
         classification_rank = {"blunder": 0, "mistake": 1, "inaccuracy": 2}
         cards = []
         totals = {"blunder": 0, "mistake": 0, "inaccuracy": 0}
@@ -2949,7 +2991,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             )
             focus = worst_phase
 
-        response = {
+        return {
             "stats": {
                 "games_analyzed": games_analyzed,
                 "player_moves": player_moves_total,
@@ -2959,8 +3001,6 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
             },
             "cards": cards[:limit],
         }
-
-        self._json_response(response)
 
     def do_DELETE(self) -> None:
         # Extract game_id from path like /api/game/{game_id}
