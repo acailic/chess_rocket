@@ -1928,6 +1928,22 @@
   /* Trends (Chess.com Insights style) */
   .review-trends-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 600; margin-bottom: 6px; }
   .trend-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 6px; }
+
+  /* Peer comparison (Aimchess-style "you vs your rating cohort") */
+  .peer-strip { margin-bottom: 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: rgba(33,150,243,0.06); border: 1px solid rgba(33,150,243,0.22); }
+  .peer-strip-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: #64b5f6; font-weight: 600; }
+  .peer-row { display: grid; grid-template-columns: 96px 1fr 118px; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.74rem; }
+  .peer-label { color: var(--text-dim); }
+  .peer-bars { display: flex; flex-direction: column; gap: 2px; }
+  .peer-bar { height: 6px; border-radius: 3px; min-width: 3px; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .peer-bar.you { background: var(--accent); }
+  .peer-bar.cohort { background: rgba(255,255,255,0.28); }
+  .peer-legend { font-size: 0.62rem; color: var(--text-dim); display: flex; gap: 8px; margin-top: 4px; }
+  .peer-legend b { color: var(--accent); font-weight: 700; }
+  .peer-verdict { text-align: right; font-weight: 600; font-size: 0.72rem; }
+  .peer-verdict.good { color: #4ade80; } .peer-verdict.bad { color: #f87171; } .peer-verdict.even { color: var(--text-dim); }
+  .peer-headline { margin-top: 8px; font-size: 0.78rem; line-height: 1.45; }
+  .peer-cta { color: var(--accent); text-decoration: underline; cursor: pointer; white-space: nowrap; }
   .trend-tile { padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface2); border: 1px solid var(--surface3); }
   .trend-tile-label { font-size: 0.66rem; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.03em; }
   .trend-tile-value { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
@@ -2372,6 +2388,7 @@
       <div id="review-trends" style="display:none;">
         <hr class="review-divider">
         <div class="review-trends-title">Progress Trends</div>
+        <div id="peer-strip" style="display:none;"></div>
         <div class="trend-tiles" id="trend-tiles"></div>
       </div>
     </div>
@@ -6223,6 +6240,7 @@
     learningInit();
   }
   window.learningStart = learningStart;
+  window.learningInit = learningInit;
 
   async function undoLastMove() {
     var btn = document.getElementById('undo-retry-btn');
@@ -7846,14 +7864,111 @@
     reviewLsSet('chess_game_history', hist.slice(-60));
   }
 
+  // ── Peer comparison (Aimchess-style): you vs your rating cohort ──
+  // Benchmark curves are approximations from public community data
+  // (blunder counts roughly halve per ~400 Elo; game-review accuracy rises with rating).
+  var PEER_BENCH = {
+    blunders: [[400,4.5],[600,3.8],[800,3.1],[1000,2.5],[1200,1.9],[1400,1.4],[1600,1.0],[1800,0.7],[2000,0.5],[2400,0.3]],
+    accuracy:  [[400,52],[600,60],[800,65],[1000,69],[1200,73],[1400,77],[1600,81],[1800,84],[2000,87],[2400,91]]
+  };
+  function benchAt(table, elo) {
+    var e = Math.max(table[0][0], Math.min(table[table.length - 1][0], elo));
+    for (var i = 0; i < table.length - 1; i++) {
+      if (e >= table[i][0] && e <= table[i + 1][0]) {
+        var t = (e - table[i][0]) / (table[i + 1][0] - table[i][0]);
+        return table[i][1] + (table[i + 1][1] - table[i][1]) * t;
+      }
+    }
+    return table[table.length - 1][1];
+  }
+
+  var peerEloCache = { elo: null, ts: 0 };
+  function peerPlayerElo() {
+    if (peerEloCache.elo != null && Date.now() - peerEloCache.ts < 60000) {
+      return Promise.resolve(peerEloCache.elo);
+    }
+    return fetch('/api/progress').then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+      var elo = (p && typeof p.estimated_elo === 'number') ? Math.round(p.estimated_elo) : (peerEloCache.elo || 400);
+      peerEloCache = { elo: elo, ts: Date.now() };
+      return elo;
+    }).catch(function () { return peerEloCache.elo || 400; });
+  }
+
+  function renderPeerComparison(hist) {
+    var el = document.getElementById('peer-strip');
+    if (!el || !hist.length) { if (el) el.style.display = 'none'; return; }
+    peerPlayerElo().then(function (elo) {
+      if (!el.isConnected) return;
+      var now = Date.now(), D30 = 30 * 86400000;
+      var cur = hist.filter(function (g) { return now - g.ts <= D30; });
+      if (!cur.length) cur = hist;
+      function avg(f) { return cur.reduce(function (s, g) { return s + (f(g) || 0); }, 0) / cur.length; }
+      var youB = avg(function (g) { return g.blunders; });
+      var youM = avg(function (g) { return g.mistakes; });
+      var youA = avg(function (g) { return g.acc; });
+      var peerB = benchAt(PEER_BENCH.blunders, elo);
+      var peerM = peerB * 1.35;
+      var peerA = benchAt(PEER_BENCH.accuracy, elo);
+
+      function row(label, youV, peerV, fmt, lowerBetter, maxScale) {
+        var ratio = peerV > 0 ? youV / peerV : 1;
+        var better = lowerBetter ? youV < peerV * 0.95 : youV > peerV * 1.05;
+        var worse = lowerBetter ? youV > peerV * 1.05 : youV < peerV * 0.95;
+        var cls = better ? 'good' : (worse ? 'bad' : 'even');
+        var pct = Math.round((ratio - 1) * 100);
+        var verdict = cls === 'even' ? 'on par' :
+          (pct >= 0 ? '+' + pct + '% vs cohort' : pct + '% vs cohort');
+        var span = Math.max(youV, peerV, maxScale) * 1.15;
+        return '<div class="peer-row">' +
+          '<span class="peer-label">' + label + '</span>' +
+          '<div class="peer-bars">' +
+          '<div class="peer-bar you" style="width:' + (youV / span * 100) + '%"></div>' +
+          '<div class="peer-bar cohort" style="width:' + (peerV / span * 100) + '%"></div>' +
+          '</div>' +
+          '<span class="peer-verdict ' + cls + '">' + fmt(youV) + ' vs ' + fmt(peerV) + ' · ' + verdict + '</span>' +
+          '</div>';
+      }
+
+      var rows =
+        row('Blunders/game', youB, peerB, function (v) { return v.toFixed(1); }, true, 1) +
+        row('Mistakes/game', youM, peerM, function (v) { return v.toFixed(1); }, true, 1) +
+        row('Accuracy', youA, peerA, function (v) { return v.toFixed(0) + '%'; }, false, 10);
+
+      // Headline: the metric with the biggest gap against you, with a training CTA
+      var gaps = [
+        { key: 'blunders', ratio: youB / peerB, cta: '<span class="peer-cta" onclick="setPuzzleSubMode(\'streak\')">Open Puzzle Streak</span>', what: 'blunders/game' },
+        { key: 'mistakes', ratio: youM / peerM, cta: '<span class="peer-cta" onclick="document.getElementById(\'mistake-train-btn\').click()">Retry your mistakes</span>', what: 'mistakes/game' },
+        { key: 'accuracy', ratio: peerA / Math.max(youA, 1), cta: '<span class="peer-cta" onclick="var t=document.getElementById(\'learn-content\');if(t){t.scrollIntoView({behavior:\'smooth\',block:\'center\'});}">Study the Learn tab</span>', what: 'accuracy' }
+      ];
+      gaps.sort(function (a, b) { return b.ratio - a.ratio; });
+      var worst = gaps[0];
+      var headline;
+      if (worst.ratio <= 1) {
+        headline = '🔥 <b>Ahead of your cohort</b> on every metric at ~' + elo + ' Elo. Keep the streak alive!';
+      } else {
+        var howMuch = worst.ratio >= 1.2 ? 'notably' : 'slightly';
+        headline = '👥 Biggest gap: <b>' + worst.what + '</b> — you track ' + howMuch + ' worse than ~' + elo + ' Elo peers. ' + worst.cta;
+      }
+
+      el.innerHTML =
+        '<div class="peer-strip-title">You vs ~' + elo + ' Elo players</div>' +
+        rows +
+        '<div class="peer-legend"><b>▬</b> you &nbsp;·&nbsp; ▬ cohort average</div>' +
+        '<div class="peer-headline">' + headline + '</div>';
+      el.style.display = 'block';
+    });
+  }
+
   // Chess.com-Insights-style: last 30 days vs previous 30 days
   function renderTrends() {
     var el = document.getElementById('review-trends');
     var tilesEl = document.getElementById('trend-tiles');
     if (!el || !tilesEl) return;
     var hist = reviewLsGet('chess_game_history', []);
-    if (hist.length < 2) { el.style.display = 'none'; return; }
+    if (!hist.length) { el.style.display = 'none'; return; }
     el.style.display = 'block';
+    renderPeerComparison(hist);
+    if (hist.length < 2) { tilesEl.innerHTML = ''; return; }
     var now = Date.now(), D30 = 30 * 86400000;
     var cur = hist.filter(function (g) { return now - g.ts <= D30; });
     var prev = hist.filter(function (g) { return now - g.ts > D30 && now - g.ts <= 2 * D30; });
@@ -9237,7 +9352,7 @@
     initSoundToggle(); initThemeSelector(); initFocusBanner(); wireFocusToggle(); applyBoardTheme(getBoardTheme());
     if (getFocusModePref()) { setTimeout(function() { if (!document.body.classList.contains('focus-mode-active')) toggleEnhancedFocusMode(); }, 500); }
     setTimeout(renderFocusWidget, 1500);
-    setTimeout(learningInit, 1600);
+    setTimeout(function() { if (window.learningInit) window.learningInit(); }, 1600);
     hookMoveSounds(); hookGameOver(); hookBlunderWarning(); hookAnnotations();
   }
 
