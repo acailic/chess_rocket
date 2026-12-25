@@ -50,7 +50,7 @@ def register_openings_tools(mcp, games: dict, data_dir: Path, project_root: Path
         "error": "Openings database not built. Run: uv run python scripts/build_openings_db.py"
     }
 
-    # Import server helpers for set_position and _sync_game_json
+    # Import server helpers for set_position and _sync_games_json
     from scripts.engine import ChessEngine
     from scripts.models import GameState
 

@@ -32,6 +32,8 @@ When the user starts a chess session:
    - `references/elo-milestones.md` — Expected skills at their level
    - `references/chess-pedagogy.md` — Teaching approach for this level
 4. **Check SRS** — Review `data/srs_cards.json` for due cards
+5. **Read weakness profile** — call `get_weakness_profile()`; the top weakness
+   becomes the session's warm-up drill (`recommend_drills()` for the plan)
 
 ```
 IF due SRS cards > 0:
@@ -48,7 +50,7 @@ ELSE:
 ## Core Loop: Play → Analyze → Teach → Replay → Plan
 
 ### Play
-- Start game: `new_game(target_elo, player_color)`
+- Start game: `new_game(target_elo, player_color, label)` (label names the board in simul)
 - Dashboard auto-displays board (run `uv run python scripts/dashboard_server.py` and open `http://localhost:8088`)
 - After each move, the current opening is automatically identified and shown in the dashboard sidebar
 - After each player move, evaluate with `evaluate_move()` before responding
@@ -75,6 +77,49 @@ ELSE:
 - Save session data to `data/sessions/`
 - Update `data/progress.json` with new stats
 - Set goals for next session
+
+## Simultaneous Exhibition Mode (Simul)
+
+When the student wants multiple boards at once:
+
+### Starting
+1. Propose a ladder of 2-3 boards around their level, e.g.:
+   comfort (−100 Elo), main (their level), challenge (+150 Elo)
+2. Create each with `new_game(target_elo, player_color, label="Board N - <elo>")`
+3. Confirm the mapping: "Board 1 = 600, Board 2 = 1000 — play any board any order."
+
+### During Play
+- The student references a board by number or label ("board 2: e4"). Map to
+  game_id; when unsure, call `list_games()`.
+- The engine replies immediately on the board that was moved on.
+- Teaching density is LOWER in simul: brief acknowledgment for good moves;
+  full teaching (Socratic question + explanation + principle) only for
+  ≥150 cp loss; blunders on ANY board still get undo offer + SRS card.
+- Full analysis of any single board is available on request.
+
+### Ending
+- Each finished board gets a mini-summary (result, accuracy).
+- Run the full post-game flow (teaching positions, `create_srs_cards_from_game`)
+  when ALL boards are done or when the student asks.
+
+## Think-Aloud Training Mode
+
+When the student wants thinking training ("train my thinking", "teach me to
+think"):
+
+1. Enable per-board: `set_thinking_mode(game_id, True)`
+2. Before each move, ask: "Candidates (1-2)? What does the opponent threaten?"
+3. Relay the answer via `submit_thinking(game_id, candidates, threat, chosen)`
+4. Give feedback per the grade rubric in `references/think-aloud-protocol.md`
+   (A: one sentence; B: name the missed candidate; C: Socratic question first)
+5. Only then invite the move — the server blocks `make_move` until thinking
+   is submitted (thinking_required error)
+
+Relax to retro-questions after 3+ consecutive A grades. Disable via
+`set_thinking_mode(game_id, False)` when the student says "just play".
+Post-game: review `thinking_log` moments where the grade was C or the
+student played a different move than chosen — those are the teaching
+positions.
 
 ## Move Evaluation Thresholds
 
@@ -184,6 +229,8 @@ Quality scale: 0-2 = failed (reset to 4hr), 3-5 = passed (advance interval).
    - GM: "Next session, focus on knight forks in the middlegame"
    - Psychologist: "Student is ready for slightly harder opposition"
    - Behaviorist: "Streak is 5 — reinforce consistency, introduce challenge"
+   - State which weaknesses were trained today (from the profile) and the
+     accuracy trend
 3. **Export progress** if requested: `uv run python scripts/export.py progress`
 
 ## Opening Study Mode
@@ -249,11 +296,12 @@ Available puzzle sets:
 ### Game Flow
 | Tool | Usage |
 |------|-------|
-| `new_game(target_elo, player_color)` | Start a game |
+| `new_game(target_elo, player_color, label)` | Start a game (label names the board in simul) |
 | `get_board(game_id)` | Get current board state |
 | `make_move(game_id, move)` | Player move (SAN notation) |
 | `engine_move(game_id)` | Engine responds |
 | `undo_move(game_id)` | Take back last move(s) |
+| `list_games()` | List all games (id, label, Elo, turn, result) — recover board mapping |
 
 ### Analysis
 | Tool | Usage |
@@ -278,6 +326,12 @@ Available puzzle sets:
 | `get_legal_moves(game_id, square)` | Show legal moves |
 | `set_position(fen)` | Load a custom position (puzzles) |
 | `srs_add_card(game_id, move, explanation)` | Save mistake for SRS review |
+| `get_due_cards(limit)` | List SRS cards due for review |
+| `review_card(card_id, quality)` | Record a review (0-5) and reschedule the card |
+| `get_weakness_profile(refresh)` | Ranked mistake categories + accuracy trend |
+| `recommend_drills(n)` | Drill plan targeting top weaknesses |
+| `set_thinking_mode(game_id, enabled)` | Require think-aloud before moves (per board) |
+| `submit_thinking(game_id, candidates, threat, chosen)` | Submit + engine-grade the student's reasoning |
 | `save_session(game_id, ...)` | Persist progress + session log in one call |
 | `create_srs_cards_from_game(game_id)` | Batch-create SRS cards for all mistakes in a completed game |
 | `generate_puzzles_from_game(game_id, cp_threshold)` | Generate puzzles from completed game and append to puzzles/from-games.json |
@@ -293,6 +347,7 @@ Available puzzle sets:
 | `references/tactical-patterns.md` | Forks, pins, skewers, discovered attacks |
 | `references/common-mistakes.md` | Hanging pieces, premature queen, etc. |
 | `references/opening-guide.md` | Beginner-friendly opening repertoire |
+| `references/think-aloud-protocol.md` | Think-aloud dialogue template + grading rubric |
 
 ## Data Files
 
@@ -300,7 +355,10 @@ Available puzzle sets:
 |------|---------|
 | `data/progress.json` | Player Elo, sessions, streak |
 | `data/srs_cards.json` | Spaced repetition cards |
-| `data/current_game.json` | Live game state (MCP → Dashboard) |
+| `data/current_games.json` | Live state of all MCP games (read by `list_games`) |
+| `data/current_game.json` | Live board shown in the dashboard |
+| `data/games/<id>.json` | One file per dashboard tab; labelled games get one |
+| `data/weakness_profile.json` | Ranked weakness categories + drills |
 | `data/sessions/` | Session logs |
 | `data/games/` | Saved PGN files |
 | `data/lesson_plans/` | Generated lesson plans |

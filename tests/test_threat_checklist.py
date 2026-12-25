@@ -91,7 +91,9 @@ def server(tmp_path, monkeypatch):
 
 def _call(url, body=None, method=None):
     data = json.dumps(body).encode() if body is not None else None
-    with urllib.request.urlopen(urllib.request.Request(url, data=data, method=method), timeout=10) as r:
+    with urllib.request.urlopen(urllib.request.Request(
+        url, data=data, method=method, headers={"Content-Type": "application/json"},
+    ), timeout=10) as r:
         return json.loads(r.read())
 
 

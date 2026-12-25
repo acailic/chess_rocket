@@ -762,6 +762,7 @@ def _replay_pgn_for_puzzles(
                                         "solution_moves": uci_solution,
                                         "solution_san": san_solution,
                                         "motif": motif or "tactics",
+                                        "cp_loss": cp_loss,
                                         "difficulty": _difficulty_from_position(
                                             board, cp_loss, len(uci_solution), motif,
                                         ),

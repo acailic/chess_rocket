@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 import uuid
+from datetime import date
 from pathlib import Path
 
 import chess
@@ -1267,7 +1268,30 @@ def process_move(move_san: str, game_state: dict) -> tuple[dict | None, str | No
 class DashboardHandler(http.server.BaseHTTPRequestHandler):
     """Serves dashboard HTML, JSON API endpoints, and SSE stream."""
 
+    def _reject_foreign_request(self) -> bool:
+        """Send 403 and return True unless the request is from this dashboard.
+
+        Without this, any website open in the browser could drive the local
+        API (CSRF via Origin, DNS rebinding via Host). No CORS headers are
+        ever sent, so other origins cannot read responses either.
+        """
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        trusted = (self.headers.get("Host") or "").lower() in hosts and (
+            origin is None or origin.lower() in {f"http://{h}" for h in hosts}
+        )
+        has_body = self.headers.get("Content-Length", "0") != "0"
+        if self.command == "POST" and has_body:
+            trusted = trusted and self.headers.get_content_type() == "application/json"
+        if not trusted:
+            self.close_connection = True
+            self.send_error(403)
+        return not trusted
+
     def do_GET(self) -> None:
+        if self._reject_foreign_request():
+            return
         # Strip query string for routing
         path = self.path.split("?", 1)[0]
 
@@ -1278,7 +1302,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/game/stream":
             self._serve_sse()
         elif path == "/api/progress":
-            self._serve_json(_DATA_DIR / "progress.json")
+            self._serve_progress()
         elif path == "/api/srs":
             self._serve_srs_cards()
         elif path == "/api/curriculum":
@@ -1348,6 +1372,8 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self._serve_file(target, "model/gltf-binary")
 
     def do_POST(self) -> None:
+        if self._reject_foreign_request():
+            return
         if self.path == "/api/move":
             self._handle_move()
         elif self.path == "/api/evaluate-move":
@@ -2539,6 +2565,7 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                         "result": game_state.get("result"),
                         "is_game_over": game_state.get("is_game_over", False),
                         "target_elo": game_state.get("target_elo", 800),
+                        "label": game_state.get("label"),
                     }
                     games.append(game_info)
                 except (json.JSONDecodeError, OSError):
@@ -2563,7 +2590,6 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Connection", "keep-alive")
-        self._cors_headers()
         self.end_headers()
 
         last_mtime: float = 0.0
@@ -2592,7 +2618,6 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
-        self._cors_headers()
         self.end_headers()
         self.wfile.write(payload)
 
@@ -2607,7 +2632,6 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         # Always revalidate the dashboard so browsers never run stale JS
         # after the HTML is updated (pieceTheme and libs are still cached).
         self.send_header("Cache-Control", "no-cache")
-        self._cors_headers()
         self.end_headers()
         self.wfile.write(data)
 
@@ -2620,9 +2644,21 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-cache")
-        self._cors_headers()
         self.end_headers()
         self.wfile.write(payload)
+
+    def _serve_progress(self) -> None:
+        """Serve progress.json with the streak zeroed once a day is missed."""
+        from scripts.progress import shown_streak
+
+        path = _DATA_DIR / "progress.json"
+        try:
+            progress = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            progress = None
+        if isinstance(progress, dict):
+            progress["current_streak"] = shown_streak(progress, date.today())
+        self._json_response(progress)
 
     def _serve_reference(self, path: str) -> None:
         """Serve a reference markdown file as structured JSON.
@@ -3003,22 +3039,14 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         }
 
     def do_DELETE(self) -> None:
+        if self._reject_foreign_request():
+            return
         # Extract game_id from path like /api/game/{game_id}
         if self.path.startswith("/api/game/"):
             game_id = self.path.split("/")[-1]
             self._handle_delete_game(game_id)
         else:
             self.send_error(404)
-
-    def do_OPTIONS(self) -> None:
-        self.send_response(204)
-        self._cors_headers()
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.end_headers()
-
-    def _cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
 
     def log_message(self, format: str, *args: object) -> None:
         # Silence per-request logs; only show startup message
@@ -3045,7 +3073,11 @@ def main() -> None:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nShutting down.")
+    finally:
+        from scripts.engine import close_all_engines
+
         server.server_close()
+        close_all_engines()
 
 
 if __name__ == "__main__":

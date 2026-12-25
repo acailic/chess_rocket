@@ -10,6 +10,7 @@ promenu vlasničkih granica.
 |---|---|---|---|
 | **HTTP server** (`scripts/dashboard_server.py`) | Aktivna partija | `data/current_game.json` | Backward-compat kopija aktivne partije |
 | | Sve partije | `data/games/<game_id>.json` | Više partija; aktivna se prati kroz `data/active_game_id.txt` |
+| | Sve MCP partije | `data/current_games.json` | Pisac: MCP server; čita ga `list_games()` |
 | | Znak za engine | `data/pending_move.json` | Backward-compat |
 | | SRS kartice (čitanje) | `data/srs_cards.json` | Vlasništvo sloja `SRSManager`; server samo čita kroz zajednički filter |
 | **MCP server** (`mcp-server/server.py`) | Napredak igrača | `data/progress.json` | Elo, sesije, nizovi — jedini pisac je `save_session()` |
@@ -23,7 +24,10 @@ promenu vlasničkih granica.
 
 ## Pravila
 
-1. **Jedan pisac po fajlu.** `progress.json` piše samo `save_session()`;
+1. **Jedan pisac po fajlu.** `progress.json` pišu `save_session()` i
+   `sync_progress()`, a niz dana oba računaju kroz `record_practice_day()`;
+   MCP server upisuje svoje partije u `current_game.json` i, za partije sa
+   oznakom (simultanka), u `data/games/<id>.json`;
    `srs_cards.json` piše samo `SRSManager`; `data/learning/*` piše samo
    `LearningStore`. Serveri čitaju tuđe fajlove, ne pišu u njih direktno.
 2. **Čitanje–izmena–upis uvek pod lockom.** `LearningStore` koristi `flock`

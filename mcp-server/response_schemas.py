@@ -1,7 +1,7 @@
 """Response schemas and minification for MCP tool responses.
 
 Minifies MCP tool return values to reduce LLM context token waste.
-data/current_game.json (dashboard sync) is NOT affected — only MCP return values.
+data/current_games.json (dashboard sync) is NOT affected — only MCP return values.
 
 PGN string format for move_list uses standard chess notation
 (1.e4 e5 2.Nf3 ...) which is natural for the LLM agent to read.
@@ -34,7 +34,7 @@ def minify_game_state(state: dict) -> dict:
     # Keep core fields as-is
     for key in (
         "game_id", "fen", "last_move", "last_move_san", "eval_score",
-        "player_color", "target_elo", "is_game_over", "result",
+        "player_color", "target_elo", "label", "is_game_over", "result",
     ):
         if key in state:
             result[key] = state[key]
@@ -219,6 +219,7 @@ def _moves_to_pgn_string(moves: list[str]) -> str:
 GAME_STATE_SCHEMA = {
     "game_id": str,
     "fen": str,
+    "label": (str, type(None)),
     "last_move": (str, type(None)),
     "last_move_san": (str, type(None)),
     "eval_score": (int, float, type(None)),

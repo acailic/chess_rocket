@@ -103,6 +103,7 @@ Claude adjusts explanation depth to your level:
 
 ### Game Management (17+ MCP Tools)
 - Full game lifecycle: `new_game`, `make_move`, `engine_move`, `undo_move`
+- Multi-board play: `list_games` + per-game labels for simultaneous exhibitions
 - Deep analysis: `analyze_position`, `evaluate_move`
 - Difficulty control: `set_difficulty` (100-3500 Elo)
 - Legal moves, PGN export, board state tracking
@@ -144,6 +145,7 @@ Claude adjusts explanation depth to your level:
 
 ### Web Dashboard
 - Interactive chess board with piece images
+- Game tabs: one per board, named by its simul label, with live status
 - Move list with move numbers
 - Evaluation bar (position assessment)
 - Current opening name + ECO code
@@ -178,6 +180,7 @@ chess_rocket/
 |   +-- dashboard.html         # Web dashboard frontend
 |   +-- openings.py            # Opening recognition (trie + SQLite lookup)
 |   +-- models.py              # Shared data models (GameState, MoveEvaluation)
+|   +-- weakness_profile.py    # Weakness classification, scoring, drill mapping
 |   +-- export.py              # Progress/game markdown reports
 |   +-- install.sh             # Setup script
 |   +-- build_openings_db.py   # Download & build 3,627 openings
@@ -370,7 +373,11 @@ uv run python -m pytest tests/ -v
 `identify_opening` | `search_openings` | `get_opening_details` | `suggest_opening` | `opening_quiz`
 
 ### Progress & Learning (4 tools)
-`srs_add_card` | `create_srs_cards_from_game` | `generate_puzzles_from_game` | `save_session`
+`srs_add_card` | `get_due_cards` | `review_card` | `create_srs_cards_from_game` | `generate_puzzles_from_game` | `save_session`
+
+### Weakness Profile (2 tools)
+`get_weakness_profile` — ranked mistake categories (severity × phase × tactic) built from SRS cards and mined game mistakes, plus an accuracy trend
+`recommend_drills` — targeted drill plan mapped to puzzle sets; auto-refreshed after every saved session
 
 ### Puzzle Export (1 tool)
 `srs_to_puzzles`

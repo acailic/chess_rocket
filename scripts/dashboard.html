@@ -2838,7 +2838,7 @@
       html += '<div class="' + cls + '" data-game-id="' + esc(game.game_id) + '" title="Ctrl+' + sn + '">';
       if (sn) html += '<span style="opacity:0.5;font-size:0.7rem;margin-right:2px;">' + sn + '</span>';
       html += '<span class="tab-dot ' + dot + '"></span>';
-      html += game.game_number + ' \u00B7 ' + mc + ' moves';
+      html += (game.label ? esc(game.label) : game.game_number) + ' \u00B7 ' + mc + ' moves';
       if (over && game.result) {
         let rl = game.result;
         if (rl === '1-0') rl = '1-0 W'; else if (rl === '0-1') rl = '0-1 B'; else if (rl === '1/2-1/2') rl = '\u00BD';

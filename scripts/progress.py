@@ -58,6 +58,27 @@ def _parse_day(value: object) -> date | None:
         return None
 
 
+def record_practice_day(progress: dict, day: date) -> None:
+    """Count ``day`` toward the streak; repeat or earlier days change nothing."""
+    last = _parse_day(progress.get("last_session_date"))
+    if last is not None and day <= last:
+        return
+    consecutive = last is not None and day - last == timedelta(days=1)
+    streak = progress.get("current_streak", 0) + 1 if consecutive else 1
+    progress["session_count"] = progress.get("session_count", 0) + 1
+    progress["current_streak"] = streak
+    progress["best_streak"] = max(progress.get("best_streak", 0), streak)
+    progress["last_session_date"] = day.isoformat()
+
+
+def shown_streak(progress: dict, today: date) -> int:
+    """Streak to display: 0 once a full day has been missed."""
+    last = _parse_day(progress.get("last_session_date"))
+    if last is None or (today - last).days > 1:
+        return 0
+    return progress.get("current_streak", 0)
+
+
 def sync_progress(data_dir: Path) -> int:
     """Record finished games not counted yet; return how many were added."""
     path = data_dir / "progress.json"
@@ -81,15 +102,7 @@ def sync_progress(data_dir: Path) -> int:
         if accuracy is not None:
             progress.setdefault("accuracy_history", []).append(accuracy)
 
-        day = played.date()
-        last = _parse_day(progress.get("last_session_date"))
-        if last is None or day > last:
-            consecutive = last is not None and day - last == timedelta(days=1)
-            streak = progress.get("current_streak", 0) + 1 if consecutive else 1
-            progress["session_count"] = progress.get("session_count", 0) + 1
-            progress["current_streak"] = streak
-            progress["best_streak"] = max(progress.get("best_streak", 0), streak)
-            progress["last_session_date"] = day.isoformat()
+        record_practice_day(progress, played.date())
 
     progress["recorded_games"] = recorded
     tmp = path.with_suffix(".json.tmp")
