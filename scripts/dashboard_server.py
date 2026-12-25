@@ -9,6 +9,7 @@ Launch: uv run python scripts/dashboard_server.py [--port 8088]
 from __future__ import annotations
 
 import argparse
+import datetime
 import http.server
 import importlib.util
 import json
@@ -18,6 +19,12 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from scripts.engine import close_all_engines  # noqa: E402
+from scripts.progress import current_streak  # noqa: E402
+
 _DATA_DIR = _PROJECT_ROOT / "data"
 _DASHBOARD_HTML = Path(__file__).resolve().parent / "dashboard.html"
 _CHESS_SERVER_PATH = _PROJECT_ROOT / "mcp-server" / "server.py"
@@ -33,7 +40,7 @@ _ALLOWED_TOOLS = {
     "undo_move", "set_difficulty", "set_thinking_mode", "submit_thinking",
     "get_weakness_profile", "recommend_drills", "get_game_pgn",
     "save_session", "create_srs_cards_from_game", "generate_puzzles_from_game",
-    "set_position", "srs_to_puzzles",
+    "set_position", "srs_to_puzzles", "get_due_cards", "review_card",
 }
 
 
@@ -41,8 +48,6 @@ def get_chess_module():
     """Import mcp-server/server.py once; its _games dict lives in this process."""
     global _chess_module
     if _chess_module is None:
-        if str(_PROJECT_ROOT) not in sys.path:
-            sys.path.insert(0, str(_PROJECT_ROOT))
         spec = importlib.util.spec_from_file_location(
             "chess_server_embedded", _CHESS_SERVER_PATH
         )
@@ -55,7 +60,19 @@ def get_chess_module():
 class DashboardHandler(http.server.BaseHTTPRequestHandler):
     """Serves dashboard HTML and JSON API endpoints."""
 
+    def _is_local_request(self) -> bool:
+        """Reject other sites' pages: DNS rebinding (Host) and CSRF (Origin)."""
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        if (self.headers.get("Host") or "").lower() not in hosts:
+            return False
+        origin = self.headers.get("Origin")
+        return origin is None or origin.lower() in {f"http://{h}" for h in hosts}
+
     def do_GET(self) -> None:
+        if not self._is_local_request():
+            self.send_error(403)
+            return
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             self._serve_file(_DASHBOARD_HTML, "text/html; charset=utf-8")
@@ -64,11 +81,18 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         elif path == "/api/game":
             self._serve_focused_game()
         elif path == "/api/progress":
-            self._serve_json(_DATA_DIR / "progress.json")
+            self._serve_progress()
         else:
             self.send_error(404)
 
     def do_POST(self) -> None:
+        # Requiring JSON forces a CORS preflight, which this server never grants
+        if (
+            not self._is_local_request()
+            or self.headers.get_content_type() != "application/json"
+        ):
+            self.send_error(403)
+            return
         path = urlparse(self.path).path
         if path == "/api/new_game":
             self._handle_new_game()
@@ -156,7 +180,12 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 )
                 return
 
-            result = chess_server.make_move(game_id, board.san(move))
+            # Evaluate first so the move gets a badge, feedback, and accuracy
+            san = board.san(move)
+            if not board.is_game_over() and not chess_server._thinking_blocked(game):
+                chess_server.evaluate_move(game_id, san)
+
+            result = chess_server.make_move(game_id, san)
             if "error" in result:
                 self._respond_json_obj(result)
                 return
@@ -197,7 +226,6 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self._cors_headers()
         self.end_headers()
         self.wfile.write(data)
 
@@ -207,6 +235,23 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         else:
             payload = path.read_bytes()
         self._serve_payload(payload, "application/json; charset=utf-8")
+
+    def _serve_progress(self) -> None:
+        """Serve progress.json with the streak zeroed once a day is missed."""
+        progress = None
+        try:
+            progress = json.loads(
+                (_DATA_DIR / "progress.json").read_text(encoding="utf-8")
+            )
+        except (json.JSONDecodeError, OSError):
+            pass
+        if isinstance(progress, dict):
+            progress["streak"] = current_streak(
+                progress.get("streak", 0),
+                progress.get("last_session"),
+                datetime.date.today(),
+            )
+        self._respond_json_obj(progress)
 
     def _serve_focused_game(self) -> None:
         """Serve the focused game from current_games.json (single-game compat)."""
@@ -233,12 +278,8 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-cache")
-        self._cors_headers()
         self.end_headers()
         self.wfile.write(payload)
-
-    def _cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
 
     def log_message(self, format: str, *args: object) -> None:
         # Silence per-request logs; only show startup message
@@ -256,7 +297,9 @@ def main() -> None:
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nShutting down.")
+    finally:
         server.server_close()
+        close_all_engines()
 
 
 if __name__ == "__main__":

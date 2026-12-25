@@ -288,7 +288,8 @@ class TestSessionPersistence:
         state2 = new_game()
         result2 = save_session(state2["game_id"], estimated_elo=500)
         assert result2["progress"]["sessions_completed"] == 2
-        assert result2["progress"]["streak"] == 2
+        # Same day: more sessions, but still a one-day streak
+        assert result2["progress"]["streak"] == 1
 
     def test_session_file_created(self):
         state = new_game()

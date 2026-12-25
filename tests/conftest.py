@@ -21,6 +21,7 @@ from unittest.mock import MagicMock, patch
 import chess
 import pytest
 
+from scripts.engine import close_all_engines
 from scripts.models import MoveEvaluation
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -47,6 +48,11 @@ def pytest_configure(config):
     config.addinivalue_line(
         "markers", "e2e: mark test as end-to-end (requires real Stockfish)"
     )
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """Close engines tests left open; their threads would block exit."""
+    close_all_engines()
 
 
 # ---------------------------------------------------------------------------

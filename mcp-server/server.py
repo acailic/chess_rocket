@@ -28,10 +28,11 @@ import chess
 import chess.pgn
 from mcp.server.fastmcp import FastMCP
 
-from scripts.engine import ChessEngine
+from scripts.engine import ChessEngine, close_all_engines
 from scripts.models import GameState, MoveEvaluation
 from scripts.motif_detector import detect_motif
 from scripts.openings import OpeningsDB
+from scripts.progress import next_streak
 from scripts.srs import SRSManager
 from scripts.weakness_profile import (
     accuracy_trend,
@@ -120,6 +121,7 @@ def _build_move_annotations(game: dict) -> list[dict]:
             "cp_loss": ev.get("cp_loss", 0),
             "ply": ev.get("ply", 0),
             "color": ev.get("color", "white"),
+            "best_move": ev.get("best_move_san", ""),
         })
     return annotations
 
@@ -387,6 +389,36 @@ def _get_game(game_id: str) -> dict | None:
     return _games.get(game_id)
 
 
+def _srs_manager() -> SRSManager:
+    """SRS manager on this server's data directory, whatever the cwd."""
+    return SRSManager(str(_DATA_DIR / "srs_cards.json"))
+
+
+def _thinking_blocked(game: dict) -> bool:
+    """True if training mode still needs reasoning for the current ply."""
+    if not game.get("thinking_mode"):
+        return False
+    pending = game.get("pending_thinking")
+    return pending is None or pending.get("ply") != len(game["board"].move_stack)
+
+
+_EVAL_DEPTH = 12
+
+
+def _update_eval_score(game: dict) -> None:
+    """Refresh game['eval_score']: pawns from White's point of view."""
+    board: chess.Board = game["board"]
+    if board.is_checkmate():
+        game["eval_score"] = -100.0 if board.turn == chess.WHITE else 100.0
+        return
+    if board.is_game_over():
+        game["eval_score"] = 0.0
+        return
+    lines = game["engine"].analyze_position(board, depth=_EVAL_DEPTH, multipv=1)
+    score = lines[0]["score_cp"] / 100.0
+    game["eval_score"] = score if board.turn == chess.WHITE else -score
+
+
 def _recompute_accuracy(game: dict) -> None:
     """Recompute accuracy percentages from stored move evaluations.
 
@@ -530,14 +562,21 @@ def make_move(game_id: str, move: str) -> dict:
     pending_valid = (
         pending is not None and pending.get("ply") == len(board.move_stack)
     )
-    if game.get("thinking_mode") and not pending_valid:
+    if _thinking_blocked(game):
         return {
             "error": "thinking_required",
             "message": "Submit candidates via submit_thinking before making "
                        "a move in training mode.",
         }
 
+    # Only the evaluation of the move actually played counts toward accuracy
+    played_eval = game.pop("pending_evals", {}).get(chess_move.uci())
+    if played_eval is not None and played_eval["ply"] == len(board.move_stack):
+        game["move_evals"].append(played_eval)
+        _recompute_accuracy(game)
+
     board.push(chess_move)
+    _update_eval_score(game)
 
     # Consume pending think-aloud into the per-move log
     if pending_valid:
@@ -589,6 +628,8 @@ def engine_move(game_id: str) -> dict:
     engine: ChessEngine = game["engine"]
     chess_move = engine.get_engine_move(board)
     board.push(chess_move)
+    game.pop("pending_evals", None)
+    _update_eval_score(game)
 
     if board.is_game_over():
         _auto_save_pgn(game_id, game)
@@ -648,6 +689,8 @@ def analyze_position(
 def evaluate_move(game_id: str, move: str) -> dict:
     """Evaluate a move's quality without making it.
 
+    The result counts toward accuracy only if this move is then played.
+
     Args:
         game_id: UUID of the game.
         move: Move in SAN notation to evaluate.
@@ -673,7 +716,7 @@ def evaluate_move(game_id: str, move: str) -> dict:
     engine: ChessEngine = game["engine"]
     evaluation = engine.evaluate_move(board, chess_move)
 
-    # Store evaluation for accuracy tracking
+    # Held until make_move plays this move, then counted toward accuracy
     color = "white" if board.turn == chess.WHITE else "black"
     ply = len(board.move_stack)
     eval_record = {
@@ -684,12 +727,7 @@ def evaluate_move(game_id: str, move: str) -> dict:
         "color": color,
         "ply": ply,
     }
-    game.setdefault("move_evals", []).append(eval_record)
-
-    # Recompute accuracy and sync to TUI
-    _recompute_accuracy(game)
-    state = _build_game_state(game_id, game)
-    _sync_games_json(game_id, state)
+    game.setdefault("pending_evals", {})[chess_move.uci()] = eval_record
 
     return minify_move_evaluation(asdict(evaluation))
 
@@ -963,7 +1001,9 @@ def undo_move(game_id: str) -> dict:
         if entry["ply"] < current_ply
     ]
     game["pending_thinking"] = None
+    game.pop("pending_evals", None)
     _recompute_accuracy(game)
+    _update_eval_score(game)
 
     state = _build_game_state(game_id, game)
     _sync_games_json(game_id, state)
@@ -1097,7 +1137,7 @@ def srs_add_card(
     engine: ChessEngine = game["engine"]
     evaluation = engine.evaluate_move(board, chess_move)
 
-    srs = SRSManager()
+    srs = _srs_manager()
     card = srs.add_card(
         fen=board.fen(),
         player_move=evaluation.move_san,
@@ -1108,6 +1148,50 @@ def srs_add_card(
         explanation=explanation,
     )
     return card
+
+
+@mcp.tool()
+def get_due_cards(limit: int = 10) -> dict:
+    """List SRS cards due for review, oldest first.
+
+    Show the student the position only; keep best_move until they answer.
+
+    Args:
+        limit: Maximum number of cards to return.
+
+    Returns:
+        Dict with due_count (all due cards) and cards.
+    """
+    due = _srs_manager().get_due_cards()
+    fields = (
+        "id", "fen", "player_move", "best_move", "cp_loss",
+        "classification", "motif", "explanation",
+    )
+    cards = [{k: card.get(k) for k in fields} for card in due[:max(0, limit)]]
+    return {"due_count": len(due), "cards": cards}
+
+
+@mcp.tool()
+def review_card(card_id: str, quality: int) -> dict:
+    """Record an SRS review and schedule the card's next one.
+
+    Args:
+        card_id: Card id from get_due_cards.
+        quality: Answer quality 0-5 (0-2 failed, 3-5 passed).
+
+    Returns:
+        Dict with card_id, passed, next_review, and interval_hours.
+    """
+    try:
+        card = _srs_manager().review_card(card_id, quality)
+    except ValueError as exc:
+        return {"error": str(exc)}
+    return {
+        "card_id": card_id,
+        "passed": quality >= 3,
+        "next_review": card["next_review"],
+        "interval_hours": card["interval_hours"],
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1178,11 +1262,24 @@ def save_session(
     if estimated_elo is not None:
         progress["current_elo"] = estimated_elo
         progress["estimated_elo"] = estimated_elo
-    progress["sessions_completed"] += 1
-    progress["total_games"] += 1
-    progress["streak"] += 1
+    # Saving the same game again updates its session instead of adding one
+    saved = game.get("saved_session")
+    if saved is None:
+        progress["sessions_completed"] += 1
+        progress["total_games"] += 1
+        saved = {"number": progress["sessions_completed"], "accuracy_index": None}
+        game["saved_session"] = saved
     if accuracy_pct is not None:
-        progress["accuracy_history"].append(accuracy_pct)
+        history = progress["accuracy_history"]
+        index = saved["accuracy_index"]
+        if index is not None and index < len(history):
+            history[index] = accuracy_pct
+        else:
+            saved["accuracy_index"] = len(history)
+            history.append(accuracy_pct)
+    progress["streak"] = next_streak(
+        progress["streak"], progress["last_session"], datetime.now().date()
+    )
     now_iso = datetime.now(timezone.utc).isoformat()
     progress["last_session"] = now_iso
     if areas_for_improvement is not None:
@@ -1196,7 +1293,7 @@ def save_session(
     )
 
     # Build session log
-    session_num = progress["sessions_completed"]
+    session_num = saved["number"]
     session_id = f"session_{session_num:03d}"
 
     result = None
@@ -1419,7 +1516,7 @@ def create_srs_cards_from_game(game_id: str, cp_threshold: int = 80) -> dict:
     player_is_white = player_color == "white"
 
     replay_board = chess.Board(game["starting_fen"])
-    srs = SRSManager()
+    srs = _srs_manager()
 
     mistakes = []
     card_ids = []
@@ -1629,7 +1726,7 @@ def srs_to_puzzles(min_cp_loss: int = 100) -> dict:
     Returns:
         Dict with puzzles list, total_cards, exported_count, skipped_count.
     """
-    srs = SRSManager()
+    srs = _srs_manager()
     return srs.export_as_puzzles(min_cp_loss=min_cp_loss)
 
 
@@ -1638,4 +1735,7 @@ def srs_to_puzzles(min_cp_loss: int = 100) -> dict:
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    mcp.run()
+    try:
+        mcp.run()
+    finally:
+        close_all_engines()

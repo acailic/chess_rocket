@@ -129,6 +129,66 @@ class TestApiMove:
         assert result.get("error") == "thinking_required"
 
 
+def _status(url, *, method="GET", headers=None, body=None) -> int:
+    req = urllib.request.Request(url, data=body, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            assert resp.headers.get("Access-Control-Allow-Origin") is None
+            return resp.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+
+
+class TestRequestOrigin:
+    JSON = {"Content-Type": "application/json"}
+    BODY = b'{"tool": "list_games"}'
+
+    def test_same_origin_allowed(self, play_server):
+        headers = {**self.JSON, "Origin": play_server}
+        assert _status(play_server + "/api/tool", method="POST",
+                       headers=headers, body=self.BODY) == 200
+
+    @pytest.mark.parametrize("extra", [
+        {"Origin": "https://evil.example"},
+        {"Origin": "null"},
+        {"Host": "evil.example"},
+        {"Content-Type": "text/plain"},
+    ])
+    def test_untrusted_post_rejected(self, play_server, extra):
+        assert _status(play_server + "/api/tool", method="POST",
+                       headers={**self.JSON, **extra}, body=self.BODY) == 403
+
+    def test_rebound_host_cannot_read(self, play_server):
+        assert _status(play_server + "/api/games",
+                       headers={"Host": "evil.example"}) == 403
+
+
+class TestMoveFeedback:
+    def test_browser_move_is_evaluated(self, play_server, tmp_path):
+        game_id = _new_game(play_server)["game_id"]
+        _post_json(play_server + "/api/move", {
+            "game_id": game_id, "from": "e2", "to": "e4",
+        })
+        store = json.loads(
+            (tmp_path / "current_games.json").read_text(encoding="utf-8")
+        )
+        state = store["games"][game_id]
+        assert len(state["move_annotations"]) == 1
+        note = state["move_annotations"][0]
+        assert (note["move"], note["ply"], note["color"]) == ("e4", 0, "white")
+        assert note["best_move"]
+        assert isinstance(state["eval_score"], float)
+
+
+class TestProgressEndpoint:
+    def test_missed_days_show_zero_streak(self, play_server, tmp_path):
+        (tmp_path / "progress.json").write_text(json.dumps({
+            "streak": 7, "last_session": "2020-01-01T12:00:00+00:00",
+        }), encoding="utf-8")
+        with urllib.request.urlopen(play_server + "/api/progress", timeout=5) as resp:
+            assert json.loads(resp.read())["streak"] == 0
+
+
 class TestApiTool:
     def test_whitelisted_tool_runs(self, play_server):
         game_id = _new_game(play_server)["game_id"]

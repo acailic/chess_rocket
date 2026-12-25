@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import random
+import weakref
 import shutil
 import sys
 from pathlib import Path
@@ -41,6 +42,24 @@ _CLASSIFICATION_THRESHOLDS = [
 ]
 
 _MATE_SCORE = 10000
+
+# Every open ChessEngine. python-chess runs each engine on a non-daemon
+# thread, so an engine left open blocks interpreter exit.
+_live_engines: weakref.WeakSet = weakref.WeakSet()
+
+
+def _close_process(process: chess.engine.SimpleEngine) -> None:
+    """Close a Stockfish process, ignoring one that is already gone."""
+    try:
+        process.close()
+    except (chess.engine.EngineError, RuntimeError):
+        pass
+
+
+def close_all_engines() -> None:
+    """Close every open engine. Call before process exit."""
+    for engine in list(_live_engines):
+        engine.close()
 
 
 def _find_stockfish() -> str:
@@ -99,7 +118,8 @@ class ChessEngine:
             FileNotFoundError: If Stockfish is not found.
         """
         self._stockfish_path = stockfish_path or _find_stockfish()
-        self._engine = chess.engine.SimpleEngine.popen_uci(self._stockfish_path)
+        self._engine = self._open_engine()
+        _live_engines.add(self)
         self._target_elo: int = 800
         self._random_pct: float = 0.0
         self._depth: int = 1
@@ -112,7 +132,10 @@ class ChessEngine:
         Returns:
             New SimpleEngine instance.
         """
-        return chess.engine.SimpleEngine.popen_uci(self._stockfish_path)
+        process = chess.engine.SimpleEngine.popen_uci(self._stockfish_path)
+        # Stop the process when this wrapper is dropped without close()
+        weakref.finalize(self, _close_process, process)
+        return process
 
     def _ensure_engine(self) -> None:
         """Ensure engine process is alive, restart once if terminated."""

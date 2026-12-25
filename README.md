@@ -368,7 +368,7 @@ uv run python -m pytest tests/ -v
 `identify_opening` | `search_openings` | `get_opening_details` | `suggest_opening` | `opening_quiz`
 
 ### Progress & Learning (4 tools)
-`srs_add_card` | `create_srs_cards_from_game` | `generate_puzzles_from_game` | `save_session`
+`srs_add_card` | `get_due_cards` | `review_card` | `create_srs_cards_from_game` | `generate_puzzles_from_game` | `save_session`
 
 ### Weakness Profile (2 tools)
 `get_weakness_profile` — ranked mistake categories (severity × phase × tactic) built from SRS cards and mined game mistakes, plus an accuracy trend

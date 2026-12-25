@@ -156,6 +156,16 @@
   .dot.your-move { background: var(--green); }
   .dot.engine { background: var(--text-dim); }
   .dot.over { background: var(--red); }
+  /* Move feedback */
+  .feedback-title { font-weight: 700; }
+  .feedback-text { font-size: 0.9rem; color: var(--text-dim); margin-top: 4px; }
+  .feedback-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .feedback-actions:empty { display: none; }
+  .feedback-actions button {
+    background: var(--surface2); color: var(--text); border: 1px solid var(--accent);
+    padding: 5px 12px; border-radius: 6px; cursor: pointer;
+    font-size: 0.85rem; font-family: inherit;
+  }
   /* New game button + toast */
   .new-game-btn {
     background: var(--accent); color: #fff; border: none;
@@ -215,6 +225,10 @@
     </div>
   </div>
   <div class="panels">
+    <div class="panel" id="feedback-panel" style="border-left-color: var(--accent);">
+      <h2>Your Last Move</h2>
+      <div id="feedback" aria-live="polite"></div>
+    </div>
     <div class="panel" style="border-left-color: var(--accent);">
       <h2>Opening</h2>
       <div id="opening-display"><span class="out-of-book">Starting position</span></div>
@@ -349,29 +363,138 @@
     return '\u26A0 ' + err;
   }
 
-  async function onDrop(source, target) {
+  // chessboard.js reads the return value synchronously, so the drop is accepted
+  // optimistically and the board is restored if the server rejects it.
+  function onDrop(source, target) {
     if (source === target) return;
+    if (target === 'offboard') return 'snapback';
+    submitMove(source, target);
+  }
+
+  function restoreBoard(gameId) {
+    if (gameId === renderedGameId && currentGameState) {
+      board.position(currentGameState.fen, false);
+    }
+  }
+
+  async function submitMove(source, target) {
+    const gameId = selectedGameId;
     moveInFlight = true;
     try {
       const resp = await fetch('/api/move', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          game_id: selectedGameId, from: source, to: target,
+          game_id: gameId, from: source, to: target,
         }),
       });
       const data = await resp.json();
       if (data && data.error) {
         showToast(explainError(data.error));
-        return 'snapback';
+        restoreBoard(gameId);
+        return;
       }
       // Success: poll (<=500ms) redraws with the engine's reply
       poll();
     } catch (e) {
       showToast('\u26A0 Server ne odgovara');
-      return 'snapback';
+      restoreBoard(gameId);
     } finally {
       moveInFlight = false;
+    }
+  }
+
+  // Which move's better alternative the learner has asked to see
+  let revealedMove = null;
+  let feedbackHtml = null;
+
+  const PRAISE = {
+    best: 'Best move! Excellent choice.',
+    great: 'Great move. Nothing meaningful given away.',
+  };
+  const TITLES = {
+    best: 'Best move', great: 'Great move', good: 'Good move',
+    inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder',
+  };
+
+  function renderFeedback(state) {
+    const mine = (state.move_annotations || [])
+      .filter(a => a.color === (state.player_color || 'white'));
+    const last = mine[mine.length - 1];
+    let html;
+    if (!last || !TITLES[last.classification]) {
+      html = '<div class="feedback-text">Make a move to get feedback.</div>';
+    } else {
+      const badge = BADGE_MAP[last.classification];
+      const key = state.game_id + ':' + last.ply + ':' + last.move;
+      const serious = last.cp_loss > 150;
+      // For serious errors the learner gets to look again before seeing the answer
+      const showBest = last.best_move && (!serious || revealedMove === key);
+      let text = PRAISE[last.classification];
+      if (!text) {
+        const pawns = last.cp_loss / 100;
+        text = pawns >= 20
+          ? 'This changes the result of the game.'
+          : 'This costs about ' + pawns.toFixed(1) + ' pawns.';
+        text += showBest
+          ? ' Better was ' + last.best_move + '.'
+          : ' What did your opponent threaten? Look again.';
+      }
+      html = '<div class="feedback-title ' + badge.cls + '">' + badge.text + ' ' +
+        esc(last.move) + ' \u00B7 ' + TITLES[last.classification] + '</div>' +
+        '<div class="feedback-text">' + esc(text) + '</div>' +
+        '<div class="feedback-actions">' +
+        (serious ? '<button data-action="undo">Take back</button>' : '') +
+        (serious && !showBest
+          ? '<button data-action="reveal" data-key="' + esc(key) + '">Show better move</button>'
+          : '') +
+        '</div>';
+    }
+    const el = document.getElementById('feedback');
+    // Skip identical renders: polling must not replace a button mid-click
+    if (html === feedbackHtml && el.childNodes.length) return;
+    feedbackHtml = html;
+    el.innerHTML = html;
+  }
+
+  async function onFeedbackClick(event) {
+    const btn = event.target.closest('#feedback button');
+    if (!btn || moveInFlight) return;
+    if (btn.dataset.action === 'reveal') {
+      revealedMove = btn.dataset.key;
+      renderFeedback(currentGameState);
+      return;
+    }
+    moveInFlight = true;
+    try {
+      const resp = await fetch('/api/tool', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tool: 'undo_move', args: { game_id: selectedGameId } }),
+      });
+      const data = await resp.json();
+      if (data && data.error) showToast(explainError(data.error));
+      poll();
+    } catch (e) {
+      showToast('\u26A0 Server ne odgovara');
+    } finally {
+      moveInFlight = false;
+    }
+  }
+
+  async function pollProgress() {
+    try {
+      const resp = await fetch('/api/progress');
+      if (!resp.ok) return;
+      const progress = (await resp.json()) || {};
+      const streak = progress.streak || 0;
+      document.getElementById('session-info').textContent =
+        'Session #' + ((progress.sessions_completed || 0) + 1);
+      document.getElementById('streak-info').textContent =
+        'Streak: ' + streak + (streak === 1 ? ' day' : ' days') +
+        (streak >= 3 ? ' \uD83D\uDD25' : '');
+    } catch (e) {
+      // poll() reports connection loss
     }
   }
 
@@ -405,10 +528,7 @@
   }
 
   function updatePanels(state) {
-    // Header
-    document.getElementById('session-info').textContent = 'Session #' + (state.session_number || 1);
-    const streak = state.streak || 0;
-    document.getElementById('streak-info').textContent = 'Streak: ' + streak + (streak >= 3 ? ' \uD83D\uDD25' : '');
+    renderFeedback(state);
 
     // Board info
     document.getElementById('player-info').textContent = 'Playing as: ' + capitalize(state.player_color || 'white');
@@ -471,11 +591,10 @@
     document.getElementById('move-number').textContent = fullmove;
     document.getElementById('turn-display').textContent = turnColor + ' to play';
 
-    const acc = state.accuracy || { white: 0, black: 0 };
     document.getElementById('acc-white').textContent =
-      acc.white ? acc.white.toFixed(1) + '%' : '--';
+      accuracyText(state, 'white');
     document.getElementById('acc-black').textContent =
-      acc.black ? acc.black.toFixed(1) + '%' : '--';
+      accuracyText(state, 'black');
 
     const statusEl = document.getElementById('check-status');
     if (state.is_checkmate) {
@@ -523,12 +642,18 @@
       document.getElementById('game-over-result').textContent = resultText;
       const totalMoves = Math.ceil(moveList.length / 2);
       const playerColor = state.player_color || 'white';
-      const playerAcc = acc[playerColor] || 0;
       document.getElementById('game-over-details').textContent =
-        'Accuracy: ' + playerAcc.toFixed(1) + '% \u00B7 ' + totalMoves + ' moves';
+        'Accuracy: ' + accuracyText(state, playerColor) + ' \u00B7 ' + totalMoves + ' moves';
     } else {
       banner.classList.remove('visible');
     }
+  }
+
+  // '--' means no move was evaluated, which is different from 0%
+  function accuracyText(state, color) {
+    const evaluated = (state.move_annotations || []).some(a => a.color === color);
+    const value = (state.accuracy || {})[color] || 0;
+    return evaluated ? value.toFixed(1) + '%' : '--';
   }
 
   function renderMoveCell(san, annot) {
@@ -642,8 +767,12 @@
 
   document.getElementById('new-game-btn').addEventListener('click', newGame);
 
+  document.getElementById('main-content').addEventListener('click', onFeedbackClick);
+
   setInterval(poll, 500);
+  setInterval(pollProgress, 5000);
   poll();
+  pollProgress();
 })();
 </script>
 </body>

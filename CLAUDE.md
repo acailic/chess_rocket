@@ -322,6 +322,8 @@ Available puzzle sets:
 | `get_legal_moves(game_id, square)` | Show legal moves |
 | `set_position(fen)` | Load a custom position (puzzles) |
 | `srs_add_card(game_id, move, explanation)` | Save mistake for SRS review |
+| `get_due_cards(limit)` | List SRS cards due for review |
+| `review_card(card_id, quality)` | Record a review (0-5) and reschedule the card |
 | `get_weakness_profile(refresh)` | Ranked mistake categories + accuracy trend |
 | `recommend_drills(n)` | Drill plan targeting top weaknesses |
 | `set_thinking_mode(game_id, enabled)` | Require think-aloud before moves (per board) |

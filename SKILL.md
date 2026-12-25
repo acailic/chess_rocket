@@ -49,7 +49,7 @@ When a user triggers a chess session:
    - `references/curriculum.md` - Current phase and lesson
    - `references/elo-milestones.md` - Expected skills at their level
    - `references/chess-pedagogy.md` - Teaching approach
-4. **Check SRS:** Review `data/srs_cards.json` for due cards via `srs_add_card` tool
+4. **Check SRS:** Review `data/srs_cards.json` for due cards via `get_due_cards` tool
 5. **Proceed:** Start lesson, continue game, or review mistakes based on context
 
 ```
@@ -320,6 +320,8 @@ After sixth:     Previous interval × ease factor
 ### Card Management
 - Cards stored in `data/srs_cards.json` (ISO 8601 timestamps)
 - Add cards: `srs_add_card(game_id, move, explanation)`
+- List due cards: `get_due_cards(limit)`
+- Record a review: `review_card(card_id, quality)`
 - Check due: Review `data/srs_cards.json` for `next_review <= now`
 
 ## 11. Curriculum Phases
