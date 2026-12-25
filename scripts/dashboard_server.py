@@ -603,7 +603,7 @@ def _annotate_player_move(
             best_move = results[0]["pv"][0] if results[0].get("pv") else None
             best_san = board_before.san(best_move) if best_move else None
 
-            # Get eval of best move (from player's perspective)
+            # Get eval of best move (from the mover's perspective)
             best_eval_cp = 0
             eval_info = results[0].get("score", {})
             if eval_info and eval_info.relative is not None:
@@ -612,10 +612,6 @@ def _annotate_player_move(
                     best_eval_cp = rel.score()
                 elif rel.mate() is not None:
                     best_eval_cp = 10000 if rel.mate() > 0 else -10000
-
-            # Flip eval for black's perspective
-            if board_before.turn == chess.BLACK:
-                best_eval_cp = -best_eval_cp
 
             # Check if player move is in top 3
             top_moves = [r["pv"][0] for r in results if r.get("pv")]
@@ -636,9 +632,8 @@ def _annotate_player_move(
                 elif rel.mate() is not None:
                     after_eval_cp = 10000 if rel.mate() > 0 else -10000
 
-            # Flip for perspective
-            if board_after.turn == chess.BLACK:
-                after_eval_cp = -after_eval_cp
+            # The opponent is to move now; negate to get the mover's view
+            after_eval_cp = -after_eval_cp
 
             # Calculate cp_loss
             if is_top:
@@ -2271,13 +2266,12 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                     else:
                         eval_after_cp = 0
 
-                    # For the opponent, flip the sign
-                    if board_after_move.turn == chess.BLACK:
-                        eval_after_cp = -eval_after_cp
+                    # The opponent is to move now; negate to get the mover's view
+                    eval_after_cp = -eval_after_cp
 
                     # Calculate cp_loss (difference from best move)
                     if eval_cp is not None:
-                        cp_loss = eval_cp - eval_after_cp
+                        cp_loss = max(0, eval_cp - eval_after_cp)
                     else:
                         cp_loss = 0
 

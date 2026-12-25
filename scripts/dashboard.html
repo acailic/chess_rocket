@@ -4189,7 +4189,11 @@
     var srsLink = document.getElementById('srs-review-link');
     if (srsLink) srsLink.style.display = dueCount > 0 ? 'inline' : 'none';
     eloEl.textContent = progress.estimated_elo || '--';
-    streakEl.textContent = progress.current_streak || 0;
+    const streak = progress.current_streak || 0;
+    streakEl.textContent = streak;
+    document.getElementById('session-info').textContent = 'Session #' + ((progress.session_count || 0) + 1);
+    document.getElementById('streak-info').textContent = 'Streak: ' + streak + (streak >= 3 ? ' \uD83D\uDD25' : '');
+    Animations.streakFire(streak);
 
     // Highlight streak if >= 3
     if (progress.current_streak >= 3) {
@@ -7282,12 +7286,6 @@
   // --- Panel Updates ---
 
   function updatePanels(state) {
-    // Header
-    document.getElementById('session-info').textContent = 'Session #' + (state.session_number || 1);
-    const streak = state.streak || 0;
-    document.getElementById('streak-info').textContent = 'Streak: ' + streak + (streak >= 3 ? ' \uD83D\uDD25' : '');
-    Animations.streakFire(streak);
-
     // Board info
     // Look up game_number from currentGames (server may not include it in state)
     var gameNum = 1;
